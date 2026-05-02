@@ -1,0 +1,127 @@
+---
+title: "Install Frappe Builder on Any Platform"
+description: "Choose between Frappe Cloud managed hosting, a self-hosted Docker setup, or a local bench environment to install and run Frappe Builder."
+keywords: ["frappe builder installation", "docker", "bench", "frappe cloud", "self-hosted"]
+---
+
+Frappe Builder is a Frappe app, so it installs on any standard Frappe bench. There are three ways to get it running: a fully managed cloud deployment, a Docker-based environment for development or staging, and a local bench setup for active development. Pick the method that matches your situation.
+
+<Tabs>
+  <Tab title="Frappe Cloud">
+    Frappe Cloud is the official managed hosting service for Frappe apps. It handles the server, database, backups, and updates for you.
+
+    <Steps>
+      <Step title="Create an account">
+        Go to [frappecloud.com/builder/signup](https://frappecloud.com/builder/signup) and sign up for an account. Frappe Cloud includes a free trial.
+      </Step>
+      <Step title="Create a new site">
+        After signing in, follow the on-screen prompts to create a new site with Frappe Builder pre-installed. No server configuration is required.
+      </Step>
+      <Step title="Open Builder">
+        Once the site is provisioned, navigate to `/builder` on your new site URL to open the Builder dashboard.
+      </Step>
+    </Steps>
+
+    <Note>
+      Frappe Cloud manages all upgrades, backups, and SSL certificates. This is the recommended option if you don't want to manage infrastructure.
+    </Note>
+  </Tab>
+
+  <Tab title="Docker">
+    The Docker setup downloads a pre-configured `docker-compose.yml` that runs Frappe, MariaDB, and Redis together. This is the fastest way to get a self-hosted instance running.
+
+    <Info>
+      You need [Docker](https://docs.docker.com/get-docker/) and Docker Compose installed on your machine before proceeding.
+    </Info>
+
+    <Steps>
+      <Step title="Create a folder and download the required files">
+        ```bash
+        mkdir frappe-builder && cd frappe-builder
+        wget -O docker-compose.yml https://raw.githubusercontent.com/frappe/builder/develop/docker/docker-compose.yml
+        wget -O init.sh https://raw.githubusercontent.com/frappe/builder/develop/docker/init.sh
+        ```
+      </Step>
+      <Step title="Start the containers">
+        ```bash
+        docker compose up
+        ```
+
+        Wait until you see `Current Site set to builder.localhost` in the terminal output. The first run takes a few minutes to download images and run the setup script.
+      </Step>
+      <Step title="Open Builder in your browser">
+        Navigate to [http://builder.localhost:8000](http://builder.localhost:8000) and sign in with the default credentials:
+
+        - **Username:** `Administrator`
+        - **Password:** `admin`
+
+        Then go to `/builder` to open the Builder dashboard.
+      </Step>
+    </Steps>
+
+    <Warning>
+      The default credentials are for development only. Change the Administrator password before exposing this instance to the internet.
+    </Warning>
+  </Tab>
+
+  <Tab title="Local bench">
+    Use this method when you want to work on Builder's source code or integrate it into an existing Frappe development environment.
+
+    <Info>
+      You need a working Frappe bench setup before proceeding. See the [Frappe bench installation guide](https://docs.frappe.io/framework/user/en/installation) if you haven't set one up yet.
+    </Info>
+
+    <Steps>
+      <Step title="Install the Builder app">
+        From your `frappe-bench` directory, run:
+
+        ```bash
+        bench get-app builder
+        ```
+      </Step>
+      <Step title="Create a site and install the app">
+        ```bash
+        bench new-site builder.localhost --install-app builder
+        bench browse builder.localhost --user Administrator
+        ```
+      </Step>
+      <Step title="Disable CSRF for local development">
+        This prevents CSRF token errors when using the Vite dev server:
+
+        ```bash
+        bench --site builder.localhost set-config ignore_csrf 1
+        ```
+      </Step>
+      <Step title="Access Builder">
+        Navigate to [http://builder.localhost:8000/builder](http://builder.localhost:8000/builder) in your browser. Make sure `bench start` is running in a separate terminal.
+      </Step>
+    </Steps>
+
+    ### Frontend development server
+
+    If you're working on Builder's frontend code, start the Vite dev server for hot module replacement:
+
+    <Steps>
+      <Step title="Install frontend dependencies">
+        ```bash
+        cd frappe-bench/apps/builder
+        yarn install
+        ```
+      </Step>
+      <Step title="Start the dev server">
+        ```bash
+        yarn dev --host
+        ```
+      </Step>
+      <Step title="Access the dev server">
+        Open [http://builder.localhost:8080](http://builder.localhost:8080) to use the Vite-served frontend. The regular bench server at port `8000` remains available for API requests.
+
+        All frontend source code lives in `frappe-bench/apps/builder/frontend`.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Next step
+
+Once Builder is running, follow the [Quickstart](/quickstart) guide to create and publish your first page.

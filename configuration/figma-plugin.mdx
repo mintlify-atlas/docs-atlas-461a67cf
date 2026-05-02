@@ -1,0 +1,97 @@
+---
+title: "Figma to Frappe Builder plugin"
+description: "Import Figma designs directly into the Builder canvas using the official community plugin, then refine them with Builder's layout and scripting tools."
+icon: "figma"
+---
+
+The Figma to Frappe Builder plugin bridges the gap between design and development by letting you export frames directly from Figma into the Builder block system. Instead of manually recreating a design on the canvas, you run the plugin inside Figma, select the frames you want to export, and the plugin generates a block tree that Builder can import and render. This workflow is particularly useful when a designer owns the Figma file and a developer owns the Builder site — the handoff becomes a single export step.
+
+<Warning>
+  The plugin is currently in **beta**. Some layouts, complex auto-layout frames, and advanced Figma features may not convert perfectly. Expect to refine the imported blocks in Builder after export.
+</Warning>
+
+---
+
+## Installing the plugin
+
+<Steps>
+  <Step title="Open the Figma community page">
+    Visit the plugin page on the Figma community:
+    [Figma to Frappe Builder](https://www.figma.com/community/plugin/1417835732014419099/figma-to-frappe-builder)
+  </Step>
+  <Step title="Install the plugin">
+    Click **Open in Figma** (or **Install** if you are logged in to Figma in your browser). Figma will add the plugin to your account and make it available in any file.
+  </Step>
+  <Step title="Run the plugin in a file">
+    With a Figma file open, go to **Main menu → Plugins → Figma to Frappe Builder**. The plugin panel opens on the right side of the Figma interface.
+  </Step>
+</Steps>
+
+---
+
+## Exporting from Figma to Builder
+
+<Steps>
+  <Step title="Select your frames">
+    In Figma, select one or more top-level frames you want to import. Frames represent full pages or page sections.
+  </Step>
+  <Step title="Run the export">
+    In the plugin panel, click **Export to Frappe Builder**. The plugin converts the selected frames into Builder block JSON and either copies it to your clipboard or prompts you to open Builder directly, depending on the plugin version.
+  </Step>
+  <Step title="Import into Builder">
+    In Frappe Builder, open the page where you want to add the imported content. Use the **Import blocks** option (available in the canvas right-click menu or the block panel) and paste the exported JSON. The blocks appear on the canvas at their original dimensions.
+  </Step>
+  <Step title="Refine in Builder">
+    Review the imported layout and adjust spacing, typography, and responsive breakpoints as needed. Bind dynamic data, add client scripts, and apply any styles that the plugin could not fully convert.
+  </Step>
+</Steps>
+
+---
+
+## What the plugin converts
+
+<CardGroup cols={2}>
+  <Card title="Layout and structure" icon="table-columns">
+    Frames, groups, and auto-layout containers are converted to `div` and `section` blocks with corresponding flexbox or grid styles.
+  </Card>
+  <Card title="Text" icon="font">
+    Text layers become `p`, `h1`–`h3`, or `span` elements with matching font size, weight, color, and line-height styles.
+  </Card>
+  <Card title="Images and fills" icon="image">
+    Image fills are exported as `img` elements. Solid color and gradient fills are mapped to CSS `background` and `backgroundImage` properties.
+  </Card>
+  <Card title="Basic interactions" icon="hand-pointer">
+    Prototype links on frames are converted to `href` attributes where possible.
+  </Card>
+</CardGroup>
+
+---
+
+## Current limitations
+
+Because the plugin is in beta, the following Figma features have partial or no support:
+
+<AccordionGroup>
+  <Accordion title="Complex auto-layout">
+    Nested auto-layout with mixed wrap modes, min/max constraints, and percentage-based spacing may not convert accurately. Check flex properties after import and adjust manually.
+  </Accordion>
+  <Accordion title="Components and variants">
+    Figma components are flattened on export — they are not converted into Builder components. If you want reusable blocks, create Builder components manually after import.
+  </Accordion>
+  <Accordion title="Vectors and effects">
+    Vector shapes, boolean groups, blur effects, and complex shadows may be approximated or omitted. Export these as images from Figma before importing if fidelity is important.
+  </Accordion>
+  <Accordion title="Responsive layouts">
+    Figma has no equivalent to Builder's breakpoint system. The plugin exports styles for the frame's current viewport size only. You will need to set up tablet and mobile styles manually in Builder.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Recommended workflow
+
+Design in Figma at desktop size, then export and import into Builder. After import, use Builder's responsive panel to add tablet and mobile overrides, replace static text with dynamic data bindings, and add interactivity with client scripts. Think of the Figma export as a high-fidelity starting point rather than a finished page.
+
+<Tip>
+  Keep your Figma frames organized with descriptive layer names. The plugin uses layer names to populate `blockName` values in Builder, which makes it easier to identify and edit blocks after import.
+</Tip>

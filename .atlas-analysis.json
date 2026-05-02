@@ -1,0 +1,113 @@
+{
+  "projectType": "saas",
+  "projectName": "Frappe Builder",
+  "projectDescription": "A low-code visual website builder for the Frappe ecosystem that lets you design responsive pages with a Figma-like editor and publish them instantly.",
+  "theme": "willow",
+  "primaryColor": "#7c7c7c",
+  "lightColor": "#070707",
+  "darkColor": "#c8c8c8",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Building Pages",
+            "pages": [
+              "building-pages/canvas-overview",
+              "building-pages/blocks",
+              "building-pages/components",
+              "building-pages/responsive-design",
+              "building-pages/dynamic-data"
+            ]
+          },
+          {
+            "group": "Scripting & Customization",
+            "pages": [
+              "scripting/client-scripts",
+              "scripting/page-data-scripts",
+              "scripting/global-styles-scripts",
+              "scripting/variables"
+            ]
+          },
+          {
+            "group": "Publishing & SEO",
+            "pages": [
+              "publishing/publish-pages",
+              "publishing/seo-meta",
+              "publishing/analytics"
+            ]
+          },
+          {
+            "group": "AI Features",
+            "pages": [
+              "ai/ai-page-generator"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/builder-settings",
+              "configuration/figma-plugin"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "REST API",
+            "pages": [
+              "api-reference/overview",
+              "api-reference/pages",
+              "api-reference/components",
+              "api-reference/assets"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Figma-like visual drag-and-drop editor with real-time canvas",
+    "Responsive design with desktop, tablet, and mobile breakpoints",
+    "Reusable component system with two-way sync",
+    "Dynamic data binding via Frappe CMS and page data scripts",
+    "Client-side scripting per block or per page",
+    "One-click publishing with instant live deployment",
+    "AI-powered page generation and section modification",
+    "Block templates and preset library",
+    "Built-in analytics dashboard",
+    "Figma-to-Builder plugin for design import",
+    "Global scripts, styles, and CSS variable support",
+    "WebP auto-conversion for optimized image performance"
+  ],
+  "publicApiSurface": [
+    "GET /api/method/builder.api.get_page_preview_html",
+    "POST /api/method/builder.api.upload_builder_asset",
+    "POST /api/method/builder.api.convert_to_webp",
+    "GET /api/method/builder.api.get_apps",
+    "POST /api/method/builder.api.update_page_folder",
+    "POST /api/method/builder.api.duplicate_page",
+    "POST /api/method/builder.api.delete_folder",
+    "POST /api/method/builder.api.sync_component",
+    "GET /api/method/builder.api.get_page_analytics",
+    "GET /api/method/builder.api.get_overall_analytics",
+    "GET /api/method/builder.api.get_codemirror_completions",
+    "POST /api/method/builder.api.reorder_client_scripts",
+    "Builder Page (DocType)",
+    "Builder Component (DocType)",
+    "Builder Client Script (DocType)",
+    "Builder Settings (DocType)",
+    "Builder Variable (DocType)"
+  ]
+}

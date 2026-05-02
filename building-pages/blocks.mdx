@@ -1,0 +1,175 @@
+---
+title: "Blocks — the building units of every page"
+description: "Understand how blocks work in Frappe Builder: their types, properties, styling system, nesting, duplication, and visibility conditions."
+keywords: ["block", "element", "container", "text", "image", "repeater", "styles", "visibility", "dataKey", "nesting"]
+---
+
+Every page in Frappe Builder is composed of **blocks** — discrete units that map directly to HTML elements. A block carries its element type, all of its styles across breakpoints, its children, its content, its HTML attributes, and optional scripts. The `Block` class in the frontend (`frontend/src/block.ts`) is the single source of truth for this data structure.
+
+## Block types
+
+Blocks are categorized by their HTML element type. The editor uses this to show an appropriate icon in the layers panel and to determine what operations are available.
+
+<CardGroup cols={2}>
+  <Card title="Container" icon="square">
+    `div` and `section` elements. Can hold any number of child blocks. Supports flex, grid, and block layout modes.
+  </Card>
+  <Card title="Text" icon="type">
+    `span`, `p`, `h1`–`h6`, `label`, `a`, `cite`, `li`, `strong`, `em`, `i`, `blockquote`. Content is edited inline using a rich-text editor.
+  </Card>
+  <Card title="Image" icon="image">
+    `img` element. Set the `src` attribute via the properties panel or bind it to a dynamic data key.
+  </Card>
+  <Card title="Link" icon="link">
+    `a` element. Any block can also be converted to a link with the **Convert to link** action, which sets `element` to `"a"` and stores the original element in `elementBeforeConversion`.
+  </Card>
+  <Card title="Repeater" icon="database">
+    A container block with `isRepeaterBlock: true`. Loops over an array from the page data script and renders its child template once per item.
+  </Card>
+  <Card title="Raw HTML" icon="code">
+    A block with `originalElement: "__raw_html__"`. Renders arbitrary HTML markup directly.
+  </Card>
+</CardGroup>
+
+<Note>
+  Buttons (`button`), forms (`form`), inputs (`input`, `textarea`), video (`video`), SVG (`svg`), and iframes are also supported element types.
+</Note>
+
+## Key block properties
+
+The `Block` class (`frontend/src/block.ts:45`) exposes the following properties. Understanding them helps you work with the editor and with the page data script.
+
+| Property | Type | Description |
+|---|---|---|
+| `blockId` | `string` | Unique identifier generated with `Math.random().toString(36).substr(2, 9)`. |
+| `element` | `string` | HTML element tag (`div`, `p`, `img`, `a`, etc.). |
+| `children` | `Block[]` | Nested child blocks. |
+| `baseStyles` | `BlockStyleMap` | Desktop styles (CSS-in-JS property/value map). |
+| `tabletStyles` | `BlockStyleMap` | Tablet-specific style overrides. |
+| `mobileStyles` | `BlockStyleMap` | Mobile-specific style overrides. |
+| `rawStyles` | `BlockStyleMap` | Raw CSS applied after computed styles. |
+| `innerHTML` | `string` | HTML content for text and raw-HTML blocks. |
+| `attributes` | `BlockAttributeMap` | HTML attributes (`src`, `href`, `alt`, etc.). |
+| `classes` | `string[]` | Additional CSS class names. |
+| `dataKey` | `BlockDataKey \| null` | Primary dynamic data binding for this block. |
+| `dynamicValues` | `BlockDataKey[]` | Additional dynamic bindings (e.g., multiple attributes). |
+| `visibilityCondition` | `BlockVisibilityCondition` | Show/hide condition referencing a data key. |
+| `isRepeaterBlock` | `boolean` | Marks the block as a repeater that loops over data. |
+| `blockClientScript` | `string` | Per-block JavaScript executed in the browser. |
+| `blockDataScript` | `string` | Per-block Python script executed server-side. |
+| `extendedFromComponent` | `string` | Component ID this block was derived from. |
+| `blockName` | `string` | Optional human-readable label shown in the layers panel. |
+
+## Adding and nesting blocks
+
+<Steps>
+  <Step title="Open the block picker">
+    Click the **+** button in the left panel or press the keyboard shortcut to open the block/template picker.
+  </Step>
+  <Step title="Drag onto the canvas">
+    Drag the block type you want onto the canvas. A dashed blue placeholder line shows where the block will be inserted.
+  </Step>
+  <Step title="Nest blocks">
+    Drop a block inside a container to nest it. The `children` array on the parent block is updated, and the new block's `parentBlock` reference is set automatically via `addChild()` (`frontend/src/block.ts:525`).
+  </Step>
+</Steps>
+
+To add a child programmatically, `addChild` accepts an optional `index` parameter:
+
+```typescript
+// Insert a new div at index 2 in the parent's children
+parentBlock.addChild({ element: "div", baseStyles: { padding: "16px" } }, 2);
+```
+
+## Styling blocks
+
+### Style layers
+
+Every block stores styles in three layers, applied in this order:
+
+1. `baseStyles` — desktop styles, always applied.
+2. `tabletStyles` — merged on top of `baseStyles` at tablet breakpoint.
+3. `mobileStyles` — merged on top of `tabletStyles` at mobile breakpoint.
+4. `rawStyles` — always applied last, overriding everything.
+
+When you change a style in the properties panel, the editor writes to the layer that matches the active breakpoint:
+
+```typescript
+// From frontend/src/block.ts:337
+setStyle(style: styleProperty, value: StyleValue) {
+  const canvasStore = useCanvasStore();
+  let styleObj = this.baseStyles;
+  if (canvasStore.activeCanvas?.activeBreakpoint === "mobile") {
+    styleObj = this.mobileStyles;
+  } else if (canvasStore.activeCanvas?.activeBreakpoint === "tablet") {
+    styleObj = this.tabletStyles;
+  }
+  styleObj[style] = value;
+}
+```
+
+### Hover and other states
+
+Style property keys can be prefixed with a CSS pseudo-class using the `state:property` convention. For example, storing `"hover:backgroundColor": "#f0f0f0"` in `baseStyles` applies a hover background color. The `getStateStyles` method extracts these into a separate object for rendering:
+
+```typescript
+// From frontend/src/block.ts:197
+getStateStyles(state: string, breakpoint: string = "desktop"): BlockStyleMap {
+  const styles = this.getStyles(breakpoint);
+  const stateStyles = {} as BlockStyleMap;
+  Object.keys(styles).forEach((style) => {
+    if (style.startsWith(`${state}:`)) {
+      const newStyle = style.replace(`${state}:`, "");
+      stateStyles[newStyle as styleProperty] = styles[style];
+    }
+  });
+  return stateStyles;
+}
+```
+
+## Copying and duplicating blocks
+
+Right-click a block on the canvas or in the layers panel to access **Duplicate**. The `duplicateBlock` method (`frontend/src/block.ts:892`) creates a deep copy of the block, inserts it immediately after the original, and selects it. For absolutely-positioned blocks, the copy is offset by 20 px in both directions so it is visually distinct.
+
+You can also copy blocks between pages using the clipboard.
+
+## Visibility conditions
+
+A block's `visibilityCondition` property controls whether it is rendered at runtime based on page data. Set it in the block's settings panel.
+
+```typescript
+// From frontend/src/utils.py (BlockDataKey dataclass)
+@dataclass
+class BlockDataKey:
+    key: str        # the data key to evaluate
+    property: str   # which property to bind
+    type: str       # data type
+    comesFrom: str  # "dataScript" | "passedData"
+```
+
+A simple string value for `visibilityCondition` is interpreted as a `dataScript` key:
+
+```typescript
+// From frontend/src/block.ts:108
+if (typeof options.visibilityCondition == "string") {
+  this.visibilityCondition = {
+    key: options.visibilityCondition,
+    comesFrom: "dataScript",
+  };
+}
+```
+
+At render time, Builder evaluates the referenced data key and hides the block (sets `display: none`) if the value is falsy.
+
+<Warning>
+  Visibility conditions hide blocks at render time on the published page. In the editor the block always remains visible in the layers panel so you can still select and edit it.
+</Warning>
+
+## Block scripts
+
+Each block supports two optional scripts:
+
+- **`blockClientScript`** — JavaScript that runs in the browser after the page loads. Access the block's DOM node and interact with it directly.
+- **`blockDataScript`** — Python that runs server-side during page rendering. Use it to fetch block-specific data from Frappe without modifying the page-level data script.
+
+Open either script from the block's settings panel. The editor opens a code editor dialog (`canvasStore.editBlockClientScript` / `canvasStore.editBlockDataScript`).

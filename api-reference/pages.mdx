@@ -1,0 +1,301 @@
+---
+title: "Pages API — Frappe Builder REST Endpoints"
+description: "API reference covering page preview, duplication, project folder management, per-route analytics, and client script ordering in Frappe Builder."
+keywords: ["frappe builder pages api", "duplicate page", "page analytics", "folder api", "builder rest api"]
+---
+
+The Pages API covers every operation you can perform on Builder Page documents: previewing rendered HTML, duplicating pages, organising pages into folders, querying analytics, and ordering client scripts. All write operations require Builder Page write permission. See the [overview](/api-reference/overview) for authentication details.
+
+---
+
+## Get page preview HTML
+
+Returns the fully rendered HTML of a page without requiring it to be published. Also enqueues a background job to regenerate the page's preview image.
+
+**Endpoint:** `GET /api/method/builder.api.get_page_preview_html`
+
+**Permission required:** Builder Page — Read
+
+### Parameters
+
+<ParamField query="page" type="string" required>
+  The docname of the Builder Page to preview (the value of the `page_name` field).
+</ParamField>
+
+### Response
+
+Returns a raw HTML `Response` object — the fully rendered page HTML ready to display in a browser or iframe.
+
+### Example
+
+```bash
+curl --request GET \
+  --url "https://your-site.com/api/method/builder.api.get_page_preview_html?page=home" \
+  --header "Authorization: token api_key:api_secret"
+```
+
+---
+
+## Duplicate a page
+
+Creates a copy of an existing page. The duplicate gets a new name and a cleared route. Client scripts attached to the original are also duplicated so they remain independent.
+
+**Endpoint:** `POST /api/method/builder.api.duplicate_page`
+
+**Permission required:** Builder Page — Write
+
+### Parameters
+
+<ParamField body="page_name" type="string" required>
+  The docname of the Builder Page to duplicate.
+</ParamField>
+
+### Response
+
+Returns the new page document as a JSON object.
+
+<ResponseField name="name" type="string">
+  Auto-generated docname for the new page.
+</ResponseField>
+<ResponseField name="page_name" type="string">
+  Human-readable page name of the new page.
+</ResponseField>
+<ResponseField name="route" type="string">
+  Route for the new page. Cleared on duplication — you must set this before publishing.
+</ResponseField>
+<ResponseField name="published" type="number">
+  `0` — duplicated pages start unpublished.
+</ResponseField>
+<ResponseField name="blocks" type="string">
+  JSON string containing the page's block tree (published content).
+</ResponseField>
+<ResponseField name="draft_blocks" type="string">
+  JSON string containing the page's draft block tree.
+</ResponseField>
+
+### Example
+
+```bash
+curl --request POST \
+  --url "https://your-site.com/api/method/builder.api.duplicate_page" \
+  --header "Authorization: token api_key:api_secret" \
+  --header "Content-Type: application/json" \
+  --data '{"page_name": "home"}'
+```
+
+**Response:**
+
+```json
+{
+  "message": {
+    "name": "home-a1b2c",
+    "page_name": "home-a1b2c",
+    "route": null,
+    "published": 0,
+    "page_title": "Home"
+  }
+}
+```
+
+---
+
+## Update page folder
+
+Assigns one or more pages to a project folder. Pass an empty string for `folder_name` to move pages out of any folder.
+
+**Endpoint:** `POST /api/method/builder.api.update_page_folder`
+
+**Permission required:** Builder Page — Write
+
+### Parameters
+
+<ParamField body="pages" type="string[]" required>
+  List of page docnames to move.
+</ParamField>
+<ParamField body="folder_name" type="string" required>
+  The name of the target Builder Project Folder. Pass an empty string to remove pages from their current folder.
+</ParamField>
+
+### Response
+
+Returns `null` on success.
+
+### Example
+
+```bash
+curl --request POST \
+  --url "https://your-site.com/api/method/builder.api.update_page_folder" \
+  --header "Authorization: token api_key:api_secret" \
+  --header "Content-Type: application/json" \
+  --data '{"pages": ["about-us", "contact"], "folder_name": "Marketing"}'
+```
+
+---
+
+## Delete a folder
+
+Deletes a project folder and clears the `project_folder` field on all pages that belong to it. The pages themselves are not deleted.
+
+**Endpoint:** `POST /api/method/builder.api.delete_folder`
+
+**Permission required:** Builder Page — Write
+
+### Parameters
+
+<ParamField body="folder_name" type="string" required>
+  The name of the Builder Project Folder to delete.
+</ParamField>
+
+### Response
+
+Returns `null` on success.
+
+<Note>
+  Pages that were in the deleted folder are not removed — they remain as unfoldered pages. Only the folder record is deleted.
+</Note>
+
+### Example
+
+```bash
+curl --request POST \
+  --url "https://your-site.com/api/method/builder.api.delete_folder" \
+  --header "Authorization: token api_key:api_secret" \
+  --header "Content-Type: application/json" \
+  --data '{"folder_name": "Marketing"}'
+```
+
+---
+
+## Get page analytics
+
+Returns visit analytics for a specific page route over a given time range.
+
+**Endpoint:** `GET /api/method/builder.api.get_page_analytics`
+
+**Permission required:** Authenticated user
+
+### Parameters
+
+<ParamField query="route" type="string" required>
+  The page route to query analytics for (e.g. `/about`).
+</ParamField>
+<ParamField query="interval" type="string" default="daily">
+  Aggregation interval. Accepted values: `hourly`, `daily`, `weekly`, `monthly`.
+</ParamField>
+<ParamField query="from_date" type="string">
+  Start of the date range in `YYYY-MM-DD` format. Analytics return empty results when no date range is provided.
+</ParamField>
+<ParamField query="to_date" type="string">
+  End of the date range in `YYYY-MM-DD` format.
+</ParamField>
+<ParamField query="route_filter_type" type="string" default="wildcard">
+  How to match the route. Use `exact` for an exact match or `wildcard` to include sub-paths.
+</ParamField>
+
+### Response
+
+Returns an analytics object with the following fields:
+
+<ResponseField name="total_views" type="number">
+  Total page loads in the selected date range.
+</ResponseField>
+<ResponseField name="total_unique_views" type="number">
+  Unique visitor sessions in the selected date range.
+</ResponseField>
+<ResponseField name="data" type="object[]">
+  Time-series array of `{ interval, total_page_views, unique_page_views }` grouped by the selected interval.
+</ResponseField>
+<ResponseField name="top_referrers" type="object[]">
+  Array of `{ domain, count }` for the top 10 referring domains.
+</ResponseField>
+
+### Example
+
+```bash
+curl --request GET \
+  --url "https://your-site.com/api/method/builder.api.get_page_analytics?route=/about&interval=daily&from_date=2024-01-01&to_date=2024-01-31" \
+  --header "Authorization: token api_key:api_secret"
+```
+
+---
+
+## Get overall analytics
+
+Returns site-wide visit analytics, optionally filtered to a specific route.
+
+**Endpoint:** `GET /api/method/builder.api.get_overall_analytics`
+
+**Permission required:** Authenticated user
+
+### Parameters
+
+<ParamField query="interval" type="string" default="daily">
+  Aggregation interval. Accepted values: `hourly`, `daily`, `weekly`, `monthly`.
+</ParamField>
+<ParamField query="route" type="string">
+  Optional route filter. When omitted, analytics are returned for the entire site.
+</ParamField>
+<ParamField query="from_date" type="string">
+  Start of the date range in `YYYY-MM-DD` format.
+</ParamField>
+<ParamField query="to_date" type="string">
+  End of the date range in `YYYY-MM-DD` format.
+</ParamField>
+<ParamField query="route_filter_type" type="string" default="wildcard">
+  How to match the route when `route` is provided. Use `exact` or `wildcard`.
+</ParamField>
+
+### Response
+
+Returns a site-wide analytics object with the same structure as `get_page_analytics`, plus top pages:
+
+<ResponseField name="total_views" type="number">
+  Total page loads across all routes in the selected date range.
+</ResponseField>
+<ResponseField name="total_unique_views" type="number">
+  Total unique visitor sessions in the selected date range.
+</ResponseField>
+<ResponseField name="data" type="object[]">
+  Time-series array grouped by the selected interval.
+</ResponseField>
+<ResponseField name="top_referrers" type="object[]">
+  Top 10 referring domains with `domain` and `count`.
+</ResponseField>
+
+### Example
+
+```bash
+curl --request GET \
+  --url "https://your-site.com/api/method/builder.api.get_overall_analytics?interval=weekly&from_date=2024-01-01&to_date=2024-03-31" \
+  --header "Authorization: token api_key:api_secret"
+```
+
+---
+
+## Reorder client scripts
+
+Sets the execution order of client scripts attached to a page. Pass the script names in the desired order; the endpoint assigns sequential `idx` values.
+
+**Endpoint:** `POST /api/method/builder.api.reorder_client_scripts`
+
+**Permission required:** Builder Page — Write
+
+### Parameters
+
+<ParamField body="script_order" type="string[]" required>
+  Ordered list of Builder Page Client Script docnames. The first item in the list executes first.
+</ParamField>
+
+### Response
+
+Returns `null` on success.
+
+### Example
+
+```bash
+curl --request POST \
+  --url "https://your-site.com/api/method/builder.api.reorder_client_scripts" \
+  --header "Authorization: token api_key:api_secret" \
+  --header "Content-Type: application/json" \
+  --data '{"script_order": ["script-analytics", "script-chat", "script-forms"]}'
+```

@@ -1,0 +1,114 @@
+---
+title: "REST API Overview — Frappe Builder"
+description: "Learn how to authenticate and make requests to the Frappe Builder REST API using session cookies or API key and secret credentials from your Frappe profile."
+keywords: ["frappe builder api", "rest api", "authentication", "api key", "frappe whitelist"]
+---
+
+Frappe Builder exposes its functionality through the standard Frappe Framework whitelist API. Every endpoint follows the same URL pattern and shares Frappe's unified authentication model, so you can call Builder endpoints from scripts, external services, or browser clients using the same credentials you already use for Frappe.
+
+## Base URL
+
+All Builder API methods are available at:
+
+```
+https://your-site.com/api/method/builder.api.<method_name>
+```
+
+Replace `your-site.com` with your Frappe site domain and `<method_name>` with the specific method you want to call.
+
+**Example:**
+
+```
+https://your-site.com/api/method/builder.api.duplicate_page
+```
+
+## Authentication
+
+Frappe Builder supports two authentication methods.
+
+### API key and secret
+
+Generate an API key and secret in Frappe, then pass them in every request header.
+
+<Steps>
+  <Step title="Open your user profile">
+    Log in to your Frappe site and click your user avatar in the top right. Select **My Profile**.
+  </Step>
+  <Step title="Generate API credentials">
+    Scroll to the **API Access** section and click **Generate Keys**. Copy the API key and API secret — the secret is shown only once.
+  </Step>
+  <Step title="Add the Authorization header">
+    Include the following header in every API request:
+
+    ```
+    Authorization: token api_key:api_secret
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+  Store your API secret securely. It is shown only when first generated. If you lose it, you must regenerate the key pair.
+</Warning>
+
+**Example request with API key:**
+
+```bash
+curl --request GET \
+  --url "https://your-site.com/api/method/builder.api.get_apps" \
+  --header "Authorization: token abc123:xyz789"
+```
+
+### Session cookie
+
+Browser-based clients that are already logged in to Frappe can use the active session cookie automatically. No additional headers are required — the browser attaches the cookie on every request.
+
+This is the method used by the Builder front-end itself.
+
+## Permissions
+
+Builder API endpoints check Frappe's standard document permissions. The required permission depends on the operation:
+
+| Operation | Required permission |
+|---|---|
+| Read page preview, analytics | Builder Page — Read |
+| Create, update, delete, duplicate pages | Builder Page — Write |
+| Sync components, manage folders | Builder Page — Write |
+| Upload assets, convert images | Authenticated user |
+
+Roles that have Builder Page write access by default: **System Manager**, **Website Manager**.
+
+<Note>
+  To grant API access to a custom role, assign **Builder Page** read or write permission to that role in Frappe's Role Permission Manager.
+</Note>
+
+## Common error responses
+
+| HTTP status | Meaning |
+|---|---|
+| `403 Forbidden` | The authenticated user does not have the required permission for this operation. |
+| `404 Not Found` | The requested document (page, component, or file) does not exist. |
+| `417 Expectation Failed` | The request was rejected by Frappe's validation. The response body contains the error message. |
+
+**Example 403 response:**
+
+```json
+{
+  "exc_type": "PermissionError",
+  "exc": "frappe.exceptions.PermissionError",
+  "message": "No permission to preview this page"
+}
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Pages API" icon="file" href="/api-reference/pages">
+    Duplicate pages, manage folders, and fetch analytics.
+  </Card>
+  <Card title="Components API" icon="cubes" href="/api-reference/components">
+    Sync component changes across all pages that use them.
+  </Card>
+  <Card title="Assets API" icon="image" href="/api-reference/assets">
+    Upload files and convert images to WebP.
+  </Card>
+</CardGroup>

@@ -1,0 +1,213 @@
+---
+title: "Dynamic data — bind blocks to live Frappe data"
+description: "Fetch data with a Python page data script, bind block properties to data keys, loop over lists with repeater blocks, and use URL parameters for dynamic routes."
+keywords: ["dynamic data", "page data script", "dataKey", "repeater", "data binding", "route variables", "frappe.get_list", "dynamic route"]
+---
+
+Frappe Builder connects your page design directly to your Frappe database through a **page data script** — a server-side Python function that runs on every page request. The data it returns becomes available to individual blocks through **data key bindings**, and to repeater blocks that loop over lists. This lets you build product listings, blog feeds, detail pages, and any other data-driven layout without writing a separate API or custom web page.
+
+## The page data script
+
+Every `Builder Page` has a `page_data_script` field that holds Python code. When the page is requested, Builder executes this script via `get_page_data()`:
+
+```python
+# From builder/builder/doctype/builder_page/builder_page.py:376
+@frappe.whitelist()
+def get_page_data(self, route_variables: dict | None = None) -> dict:
+    if route_variables:
+        frappe.form_dict.update({k: v for k, v in route_variables.items()})
+    page_data = frappe._dict()
+    if self.page_data_script:
+        _locals = dict(data=frappe._dict(), page=frappe._dict())
+        execute_script(self.page_data_script, _locals, self.name)
+        page_data.update(_locals["data"])
+        page_data.update(_locals["page"])
+    return page_data
+```
+
+Inside the script, assign values to the `data` dict. Those keys become available for block bindings.
+
+### Example: fetch a list of blog posts
+
+```python
+data.posts = frappe.get_list(
+    "Blog Post",
+    fields=["title", "route", "published_on", "blog_intro"],
+    filters={"published": 1},
+    order_by="published_on desc",
+    limit=10,
+)
+```
+
+After saving this script, `data.posts` is a list of dicts. You can bind block properties to keys inside each item (see [Repeater blocks](#repeater-blocks)).
+
+### Example: fetch a single document using a URL parameter
+
+```python
+post_name = frappe.form_dict.get("name")
+if post_name:
+    data.post = frappe.get_doc("Blog Post", post_name).as_dict()
+```
+
+The `frappe.form_dict` object contains all URL query parameters and route variables, making it straightforward to build detail pages.
+
+<Note>
+  The page data script runs in a restricted Python environment using Frappe's `safe_exec`. Standard `frappe` functions (`frappe.get_list`, `frappe.get_doc`, `frappe.db.get_value`, etc.) are available. Arbitrary imports are not.
+</Note>
+
+## Binding block properties to data keys
+
+Once your data script returns data, you can bind any block property to a key in that data.
+
+### The `BlockDataKey` structure
+
+```python
+# From builder/utils.py:53
+@dataclass
+class BlockDataKey:
+    key: str        # dot-notation path to the value, e.g. "post.title"
+    property: str   # block property to update: "innerHTML", "src", "href", "style", etc.
+    type: str       # "key" for text/innerHTML, "attribute" for HTML attributes
+    comesFrom: str  # "dataScript" | "passedData"
+```
+
+### Setting a binding in the editor
+
+<Steps>
+  <Step title="Select the block">
+    Click the block whose content you want to populate from data.
+  </Step>
+  <Step title="Open the data binding panel">
+    In the right properties panel, locate the **Data** section and click **Bind to data key**.
+  </Step>
+  <Step title="Enter the key">
+    Type the key path that matches a field returned by your data script. For example, `post.title` to show the blog post title.
+  </Step>
+  <Step title="Choose the property">
+    Select which block property to update: `innerHTML` for text content, `src` for images, `href` for links, or a specific style property.
+  </Step>
+</Steps>
+
+The binding is stored in the block's `dataKey` field. Multiple bindings on a single block (for example, binding both the `src` attribute and an `alt` text attribute) are stored in the `dynamicValues` array:
+
+```typescript
+// From frontend/src/block.ts:947
+setDynamicValue(
+  property: BlockDataKey["property"],
+  type: BlockDataKeyType,
+  key: BlockDataKey["key"] | null = null,
+  comesFrom: BlockDataKey["comesFrom"] = "dataScript",
+) {
+  this.dynamicValues.push({ property, type, key: key || "", comesFrom });
+}
+```
+
+## Repeater blocks
+
+A **repeater block** loops over an array from your data script and renders its child template once for each item. This is the standard way to display lists: blog posts, product cards, team members, and so on.
+
+### Converting a block to a repeater
+
+<Steps>
+  <Step title="Design one item">
+    Build the layout for a single list item — for example, a card with an image, title, and description — inside a container block.
+  </Step>
+  <Step title="Enable repeater mode">
+    Select the container. In the block settings panel, toggle **Repeater**. This calls `block.convertToRepeater()`, which sets `isRepeaterBlock: true` and applies flex-column layout.
+  </Step>
+  <Step title="Bind the data source">
+    Set the repeater block's data key to the array returned by your data script, for example `posts`.
+  </Step>
+  <Step title="Bind child blocks">
+    Select the child blocks inside the repeater template and bind their properties to item-level keys, for example `title`, `route`, `blog_intro`. Builder resolves each key relative to the current item in the loop.
+  </Step>
+</Steps>
+
+`convertToRepeater` configures the block as a flex column with wrapping, suitable for card grids:
+
+```typescript
+// From frontend/src/block.ts:714
+convertToRepeater() {
+  this.setBaseStyle("display", "flex");
+  this.setBaseStyle("flexDirection", "column");
+  this.setBaseStyle("alignItems", "flex-start");
+  this.setBaseStyle("justifyContent", "flex-start");
+  this.setBaseStyle("flexWrap", "wrap");
+  this.setBaseStyle("height", "fit-content");
+  this.setBaseStyle("gap", "20px");
+  this.isRepeaterBlock = true;
+}
+```
+
+<Tip>
+  Change `flexDirection` to `row` and set a fixed card width if you want a multi-column grid instead of a vertical list.
+</Tip>
+
+## Dynamic routes and URL parameters
+
+Pages with variable segments in their route — for example `/blog/:name` or `/blog/<name>` — are called **dynamic route** pages. Builder detects the route syntax automatically:
+
+```python
+# From builder/builder/doctype/builder_page/builder_page.py:172
+def on_update(self):
+    if self.has_value_changed("route"):
+        if self.route and (":" in self.route or "<" in self.route):
+            self.db_set("dynamic_route", 1)
+```
+
+Inside the page data script, read the variable from `frappe.form_dict`:
+
+```python
+# Page route: /blog/<name>
+# Access the route variable:
+post_name = frappe.form_dict.get("name")
+data.post = frappe.get_doc("Blog Post", post_name).as_dict()
+```
+
+In the editor, you can set **Route variables** from the page settings panel to preview the page with a specific variable value. These are stored in `localStorage` and passed to `get_page_data` when you refresh the canvas.
+
+```typescript
+// From frontend/src/stores/pageStore.ts:287
+setRouteVariable(variable: string, value: string) {
+  this.routeVariables[variable] = value;
+  localStorage.setItem(`${this.selectedPage}:routeVariables`, JSON.stringify(this.routeVariables));
+  this.setPageData(this.activePage as BuilderPage);
+}
+```
+
+## Full example: blog listing page
+
+Below is a complete example that combines a page data script, a repeater block, and individual data bindings to build a blog listing page.
+
+**Page route:** `/blog`
+
+**Page data script:**
+
+```python
+data.posts = frappe.get_list(
+    "Blog Post",
+    fields=["title", "route", "published_on", "blog_intro", "meta_image"],
+    filters={"published": 1},
+    order_by="published_on desc",
+    limit=20,
+)
+```
+
+**Block structure:**
+
+```
+Page root (body)
+└── Section container
+    └── Repeater block  ← isRepeaterBlock: true, dataKey.key = "posts"
+        └── Card container  ← template rendered for each post
+            ├── img          ← src bound to "meta_image"
+            ├── h2           ← innerHTML bound to "title"
+            ├── p            ← innerHTML bound to "blog_intro"
+            └── a            ← href bound to "route"
+```
+
+Each child block inside the repeater has a `dataKey` pointing to the appropriate field on the current post object. Builder resolves the path relative to the current iteration item at render time.
+
+<Warning>
+  If your data script raises an error, the editor displays a toast notification with the last line of the Python traceback. No data is returned and all bound blocks render empty. Check the script carefully before publishing.
+</Warning>

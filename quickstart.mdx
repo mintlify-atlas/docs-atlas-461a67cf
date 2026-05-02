@@ -1,81 +1,81 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
-icon: 'rocket'
+title: "Build and Publish Your First Page"
+description: "Create a page in Frappe Builder from scratch: add blocks, style them, preview on different screen sizes, and publish with one click."
+keywords: ["frappe builder quickstart", "create page", "publish page", "builder blocks", "builder dashboard"]
 ---
 
-## Get started in three steps
+Frappe Builder lets you go from a blank canvas to a live web page in minutes. This guide walks through every step — opening the dashboard, building a page with blocks, styling it, and publishing it to your site's route.
 
-Get your documentation site running locally and make your first customization.
+<Note>
+  You need **write** permission on the **Builder Page** DocType to create and publish pages. By default, the **System Manager** and **Website Manager** roles have this permission.
+</Note>
 
-### Step 1: Set up your local environment
+<Steps>
+  <Step title="Open the Builder dashboard">
+    Navigate to `/builder` on your Frappe site. You'll land on the Builder dashboard, which lists all existing pages and templates.
+  </Step>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+  <Step title="Create a new page">
+    Click **New Page** in the top-right corner of the dashboard. A dialog will appear asking for a page name and route.
 
-### Step 2: Deploy your changes
+    - **Page name** — a unique identifier used internally (e.g., `Home`).
+    - **Route** — the URL path where the page will be published (e.g., `/home`). For dynamic routes, you can use parameters like `/profile/:user`.
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    Click **Create** to open the page in the visual editor.
+  </Step>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+  <Step title="Add blocks from the left panel">
+    The left panel contains the block library. Click a block type to add it to the canvas, or drag it to a specific position:
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    - **Section** — a full-width container, useful as the top-level layout block.
+    - **Text** — a heading, paragraph, or label.
+    - **Image** — an embedded image that you can link to an uploaded file or external URL.
 
-### Step 3: Go live
+    Blocks nest inside each other. Drop a **Text** block inside a **Section** block to start building a layout. The block tree on the left panel shows the hierarchy.
+  </Step>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+  <Step title="Style blocks using the right panel">
+    Select any block on the canvas to open its style controls in the right panel. You can set:
+
+    - **Layout** — direction, alignment, gap, padding, and margin.
+    - **Typography** — font size, weight, line height, and color.
+    - **Background** — color or image.
+    - **Border** — width, style, color, and radius.
+    - **Visibility** — show or hide the block at specific breakpoints.
+
+    Styles are applied at the active breakpoint. Switch between **Desktop**, **Tablet**, and **Mobile** using the icons at the top of the canvas to set breakpoint-specific overrides.
+  </Step>
+
+  <Step title="Preview the page">
+    Click the **Preview** button in the toolbar to open a live preview of the page in a new tab. The preview renders the page exactly as it will appear when published, including any data fetched by a Page Data Script.
+
+    You can also resize the canvas by switching breakpoints in the editor to check the responsive layout before previewing.
+  </Step>
+
+  <Step title="Publish the page">
+    Click **Publish** in the toolbar. Builder saves the current draft as the published version and marks the `Builder Page` record as `published = 1`.
+
+    Your page is now live at the route you configured in step 2. Open that URL on your site to see it.
+  </Step>
+</Steps>
+
+<Tip>
+  Press **Ctrl+K** (or **?** on the canvas) to open the keyboard shortcut modal. It lists all available shortcuts for selecting, moving, and editing blocks — learning a few of them speeds up your workflow significantly.
+</Tip>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Canvas & blocks" icon="layer-group" href="/building-pages/canvas-overview">
+    Learn how the canvas, block hierarchy, and layout model work in detail.
+  </Card>
+  <Card title="Responsive design" icon="mobile-screen" href="/building-pages/responsive-design">
+    Apply per-breakpoint styles to make your page look right on every device.
+  </Card>
+  <Card title="Dynamic data" icon="database" href="/building-pages/dynamic-data">
+    Fetch records from Frappe and bind them to blocks on your page.
+  </Card>
+  <Card title="Publishing & SEO" icon="globe" href="/publishing/publish-pages">
+    Configure meta tags, canonical URLs, and indexing options before you go live.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

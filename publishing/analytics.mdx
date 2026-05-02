@@ -1,0 +1,93 @@
+---
+title: "Built-in analytics for Frappe Builder"
+description: "Track page views, unique visitors, referrer sources, and traffic trends using Builder's built-in analytics dashboard — no third-party setup required."
+keywords: ["analytics", "page views", "unique visitors", "referrers", "traffic", "date range", "DuckDB"]
+---
+
+Frappe Builder includes a built-in analytics engine that tracks page views across your site. You do not need a third-party analytics service or any additional configuration to start collecting data — Builder records visits automatically and stores them in a local DuckDB database on your server.
+
+## The analytics dashboard
+
+Access the analytics dashboard from the Builder UI by opening the **Analytics** panel. The dashboard has two views:
+
+<CardGroup cols={2}>
+  <Card title="Overall analytics" icon="chart-line">
+    Site-wide traffic across all pages. Shows total views, unique views, top pages by traffic, and top referrer domains.
+  </Card>
+  <Card title="Page analytics" icon="file-chart-line">
+    Traffic for a single page or route. Useful for measuring the performance of a specific landing page or blog post.
+  </Card>
+</CardGroup>
+
+## Understanding the metrics
+
+Each analytics view surfaces the following data:
+
+| Metric | Description |
+|--------|-------------|
+| **Total views** | All page loads recorded, including repeat visits from the same visitor |
+| **Unique views** | Visits counted once per unique visitor session |
+| **Views over time** | Total and unique views grouped by the selected time interval |
+| **Top pages** | Pages ranked by total view count (overall analytics only) |
+| **Top referrers** | Domains that sent traffic to your site or page, with `direct` for visits with no referrer |
+
+## Viewing page-level analytics
+
+To see traffic for a specific page, open the page in Builder and navigate to the analytics panel for that page. The chart shows views over time for the page's route.
+
+Use the **route filter type** to control matching behavior:
+
+<AccordionGroup>
+  <Accordion title="Wildcard (default)">
+    Matches any URL that contains the route string. For example, filtering by `/blog` captures `/blog`, `/blog/my-post`, and `/blog/category/news`. Use this for sections or dynamic routes where you want aggregated data.
+  </Accordion>
+  <Accordion title="Exact">
+    Matches only the exact path. Use this when you want data for a single specific URL without including sub-paths.
+  </Accordion>
+</AccordionGroup>
+
+## Filtering by date range
+
+All analytics views support date range filtering. Set a **from date** and **to date** to scope the data to a specific period.
+
+<Note>
+  Analytics require a date range to return data. If no date range is set, the dashboard returns empty results. Select a range to load your metrics.
+</Note>
+
+## Interval options
+
+The time series chart groups data by the selected interval. Available intervals are:
+
+| Interval | Display format | Best used for |
+|----------|---------------|---------------|
+| `hourly` | Nov 5, 02:00 PM | Short-term spikes, launch day monitoring |
+| `daily` | Nov 5, 2025 | Day-to-day trends (default) |
+| `weekly` | Week 44, 2025 | Month-long campaigns |
+| `monthly` | Nov 2025 | Long-term growth trends |
+
+## Overall site analytics
+
+The overall analytics view aggregates data across all pages on your site. In addition to the time series chart, it includes:
+
+- **Top pages** — the 20 most-visited routes in the selected date range
+- **Top referrers** — the top 20 domains driving traffic, with total and unique counts
+
+This view is useful for understanding which pages drive the most engagement and where your audience comes from.
+
+## Referrer data
+
+Builder extracts the domain from the `Referer` header sent by browsers. Visits without a referrer header — direct navigation, bookmarks, and some social app links — appear as `direct`.
+
+<Tip>
+  A high `direct` share often means your content is shared privately (messaging apps, email) rather than via links on indexed pages.
+</Tip>
+
+## How analytics data is stored
+
+Builder records each page view as a `Web Page View` document in Frappe and periodically ingests this data into a local DuckDB file (`builder_analytics.duckdb`) in your site directory. DuckDB enables fast analytical queries over large datasets without requiring a separate analytics database.
+
+Ingestion runs as a background job and processes new records incrementally — only views created after the last ingested record are added on each run.
+
+<Info>
+  Because data is ingested asynchronously, very recent page views (within the last few minutes) may not yet appear in the dashboard.
+</Info>

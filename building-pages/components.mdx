@@ -1,0 +1,131 @@
+---
+title: "Components — reusable block groups in Builder"
+description: "Create reusable components from blocks, use them across pages, edit them in one place, and sync changes everywhere with Frappe Builder's component system."
+keywords: ["component", "reusable", "sync", "extendedFromComponent", "Builder Component", "override", "fragment"]
+---
+
+Components in Frappe Builder let you define a group of blocks once and reuse them across any number of pages. When you edit a component, you can propagate the change to every page that uses it in a single action. This makes components the right tool for any element that appears in multiple places: navigation bars, footers, hero sections, cards, and similar patterns.
+
+Internally, a component is stored as a **Builder Component** Frappe doctype. Each instance of a component on a page is a block with its `extendedFromComponent` field set to the component's ID.
+
+## How components work
+
+When a block is placed from a component, it inherits the component's styles, attributes, classes, and children. The `getStyles` method in `frontend/src/block.ts:174` merges the component's styles with any local overrides:
+
+```typescript
+// From frontend/src/block.ts:174
+getStyles(breakpoint: string = "desktop"): BlockStyleMap {
+  let styleObj = {};
+  if (this.isExtendedFromComponent()) {
+    styleObj = this.getComponentStyles(breakpoint);
+  }
+  // local block styles override component styles
+  styleObj = { ...styleObj, ...this.baseStyles };
+  // ...tablet and mobile layers follow
+  return styleObj;
+}
+```
+
+The same cascade applies to attributes, classes, and raw styles. Changes you make to the component definition flow to all instances; changes you make on an individual instance are stored as local overrides and take precedence.
+
+## Creating a component
+
+<Steps>
+  <Step title="Select the blocks">
+    On the canvas or in the layers panel, select the block (or group of blocks) you want to save as a component. For a group, select the top-level container.
+  </Step>
+  <Step title="Save as component">
+    Right-click the selection and choose **Save as Component**. Give the component a name. Builder creates a **Builder Component** doctype record and replaces the selected block in place with a component instance.
+  </Step>
+  <Step title="Verify in the layers panel">
+    The block in the layers panel now shows the component name instead of the element type, and its icon changes to reflect that it is a component.
+  </Step>
+</Steps>
+
+## Using a component on a page
+
+<Steps>
+  <Step title="Open the block/template picker">
+    Click **+** in the left panel to open the picker.
+  </Step>
+  <Step title="Find your component">
+    Switch to the **Components** tab. All saved Builder Component records are listed here.
+  </Step>
+  <Step title="Drag onto the canvas">
+    Drag the component onto the canvas. A new block is created with `extendedFromComponent` set to the component's ID. Its children are populated by `extendWithComponent()` (`frontend/src/block.ts:1031`), which creates child blocks with `isChildOfComponent` references.
+  </Step>
+</Steps>
+
+## Editing a component
+
+To edit a component, select any instance on the canvas and click **Edit Component** in the properties panel (or right-click and choose **Edit Component**). This opens the component in **fragment editing mode** — the canvas temporarily shows only the component's block tree so you can make changes in isolation.
+
+```typescript
+// From frontend/src/stores/componentStore.ts:22
+async editComponent(block?: Block | null, componentName?: string) {
+  componentName = componentName || block?.extendedFromComponent as string;
+  await this.loadComponent(componentName);
+  const componentBlock = this.getComponentBlock(componentName);
+  const canvasStore = useCanvasStore();
+  canvasStore.editOnCanvas(
+    componentBlock,
+    (block: Block) => this.saveComponent(block, componentName),
+    "Save Component",
+    ...
+  );
+}
+```
+
+When you click **Save Component**, `saveComponent` submits the updated block tree to the `Builder Component` doctype via the Frappe API.
+
+## Syncing changes to all pages
+
+After saving a component, Builder offers a **Sync in all pages** toast action. Clicking it calls the `builder.api.sync_component` endpoint, which invokes `BuilderComponent.sync_component()`:
+
+```python
+# From builder/builder/doctype/builder_component/builder_component.py:47
+def sync_component(self):
+    pages = frappe.get_all("Builder Page", fields=["name"])
+    for page in pages:
+        page_doc = frappe.get_cached_doc("Builder Page", page.name)
+        if page_doc.is_component_used(self.component_id):
+            ComponentSyncer(page_doc).sync_component(self)
+```
+
+`ComponentSyncer.sync_single_block` walks the block tree of each page, matches existing child blocks by `referenceBlockId`, adds new children that the component now has, and preserves any per-instance overrides that exist on matched children.
+
+<Note>
+  Syncing updates both `draft_blocks` and `blocks` (published blocks) for every page that uses the component. The page cache is cleared automatically after sync.
+</Note>
+
+## Per-instance overrides
+
+An instance of a component inherits everything from the component definition, but you can override individual properties on the instance without affecting other uses. Any style, attribute, or class you set directly on the instance block is stored in that block's own `baseStyles`, `attributes`, or `classes` fields and takes precedence over the component definition.
+
+To reset an instance back to its component defaults, use **Reset to component** in the block's settings panel. This calls `block.resetWithComponent()` (`frontend/src/block.ts:797`), which clears all local overrides and rebuilds the children from the component template.
+
+```typescript
+// From frontend/src/block.ts:797
+resetWithComponent() {
+  const component = this.referenceComponent;
+  if (component) {
+    resetWithComponent(this, this.extendedFromComponent as string, component.children);
+  }
+}
+```
+
+<Warning>
+  Resetting a component instance removes all per-instance overrides, including any inline text edits made on that instance's child blocks. This action is undoable using `Ctrl+Z` / `Cmd+Z`.
+</Warning>
+
+## Component doctype fields
+
+The `Builder Component` doctype stores:
+
+| Field | Description |
+|---|---|
+| `name` | Auto-generated unique identifier (used as the component ID). |
+| `component_name` | Human-readable display name shown in the editor and layers panel. |
+| `block` | JSON representation of the component's block tree. |
+| `component_id` | Secondary hash ID used for matching during sync. |
+| `for_web_page` | Optional: restricts the component to a specific page. |

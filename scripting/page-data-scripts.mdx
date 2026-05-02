@@ -1,0 +1,166 @@
+---
+title: "Page data scripts for dynamic content"
+description: "Write server-side Python to fetch Frappe records before a page renders, then bind that data to blocks on the canvas using data keys."
+keywords: ["page data script", "python", "server script", "dynamic data", "frappe.get_list", "frappe builder"]
+---
+
+A page data script is a Python snippet that runs on the server before Builder renders a page. It populates a `data` dictionary whose keys become available to blocks as bindable data sources. Because execution happens server-side, you can query the database, apply business logic, and keep API keys out of the browser.
+
+## How page data scripts work
+
+When a visitor requests a published Builder page, the server:
+
+1. Evaluates the page data script inside a restricted Python sandbox (using `execute_script` from `builder.utils`).
+2. Passes the resulting `data` dictionary to the Jinja template that renders the page.
+3. Injects each `data` value into the blocks that reference it via their **Data Key** binding.
+
+<Note>
+  For repeater blocks, the bound value must be a list — Builder iterates over it to render one child per item. For simple text or attribute bindings you can assign any value (string, number, or dict). Wrapping single-record results in a list is a common pattern when binding to a repeater.
+</Note>
+
+The script runs inside a sandboxed namespace that exposes a limited subset of Frappe helpers. Full server-side `frappe` access (like `frappe.get_doc` returning a full document object) is available only within these helpers — arbitrary imports and file I/O are not permitted.
+
+## Available globals
+
+| Global | Description |
+|---|---|
+| `frappe.db.get_list(doctype, **kwargs)` | Query a list of records with filters, fields, and ordering. |
+| `frappe.db.get_all(doctype, **kwargs)` | Alias of `get_list` with `ignore_permissions=True` and no default page limit. |
+| `frappe.db.count(doctype, filters)` | Count matching records. |
+| `frappe.db.exists(doctype, name)` | Check if a record exists. |
+| `frappe.db.get_single_value(doctype, field)` | Read a single-doctype field value. |
+| `frappe.get_doc(doctype, name)` | Fetch a single document as a dict. |
+| `frappe.get_cached_doc(doctype, name)` | Fetch a cached document as a dict. |
+| `frappe.form_dict` | URL query parameters and route variables (see dynamic routes below). |
+| `frappe.session` | Current session info (user, roles, etc.). |
+| `json` | Python standard library `json` module. |
+
+## Writing your first page data script
+
+Open the Builder Page, navigate to the **Scripting** tab, and enter Python in the **Page Data Script** field.
+
+### Fetch a list of records
+
+```python
+data.posts = frappe.db.get_list(
+    "Blog Post",
+    fields=["name", "title", "published_on", "blogger"],
+    filters={"published": 1},
+    order_by="published_on desc",
+    limit=10,
+)
+```
+
+After saving, bind the `posts` key to a repeater block on the canvas. Each item in the list becomes one rendered instance of the block.
+
+### Fetch a single document
+
+`frappe.get_doc` returns a dict, so wrap it in a list:
+
+```python
+settings = frappe.get_cached_doc("Blog Settings", "Blog Settings")
+
+data.blog_intro = [{"title": settings.get("blog_title"), "tagline": settings.get("blog_introduction")}]
+```
+
+### Custom database query
+
+```python
+data.top_products = frappe.db.get_all(
+    "Item",
+    fields=["item_name", "item_code", "standard_rate", "image"],
+    filters={"is_sales_item": 1, "disabled": 0},
+    order_by="standard_rate desc",
+    limit=6,
+)
+```
+
+### Multiple data keys
+
+You can assign as many keys as you need in a single script:
+
+```python
+data.featured_events = frappe.db.get_list(
+    "Event",
+    fields=["name", "subject", "starts_on", "event_type"],
+    filters={"status": "Open"},
+    order_by="starts_on asc",
+    limit=5,
+)
+
+data.categories = frappe.db.get_all(
+    "Event Category",
+    fields=["name", "category_name"],
+)
+```
+
+## Dynamic routes and URL parameters
+
+When a page uses a dynamic route (e.g. `/product/:item_code`), Builder maps route segments to `frappe.form_dict`. Read them in your script to load the correct record:
+
+```python
+item_code = frappe.form_dict.get("item_code")
+
+if item_code and frappe.db.exists("Item", item_code):
+    item = frappe.get_doc("Item", item_code)
+    data.item = [{
+        "item_code": item.get("item_code"),
+        "item_name": item.get("item_name"),
+        "description": item.get("description"),
+        "standard_rate": item.get("standard_rate"),
+        "image": item.get("image"),
+    }]
+else:
+    data.item = []
+```
+
+<Tip>
+  Enable **Dynamic Route** on the Builder Page and set the route to `/product/:item_code` (colon syntax). Builder converts this to a Werkzeug `<item_code>` parameter internally.
+</Tip>
+
+## Filtering with query parameters
+
+URL query parameters are also accessible through `frappe.form_dict`:
+
+```python
+# URL: /events?type=Public&month=2025-06
+event_type = frappe.form_dict.get("type", "Public")
+month = frappe.form_dict.get("month")
+
+filters = {"event_type": event_type, "status": "Open"}
+if month:
+    filters["starts_on"] = ["like", f"{month}%"]
+
+data.events = frappe.db.get_list(
+    "Event",
+    fields=["name", "subject", "starts_on", "description"],
+    filters=filters,
+    order_by="starts_on asc",
+)
+```
+
+## Error handling
+
+The script runs inside a `try/except` block at the framework level, but unhandled exceptions will cause the page to return an error response. Guard against missing records or bad input:
+
+```python
+item_code = frappe.form_dict.get("item_code")
+
+try:
+    if item_code and frappe.db.exists("Item", item_code):
+        item = frappe.get_doc("Item", item_code)
+        data.item = [{
+            "item_name": item.get("item_name"),
+            "standard_rate": item.get("standard_rate"),
+        }]
+    else:
+        data.item = []
+        data.error = [{"message": "Item not found"}]
+except Exception:
+    data.item = []
+    data.error = [{"message": "An unexpected error occurred"}]
+```
+
+<Warning>
+  The page data script runs on every page request. Avoid expensive queries without filters or pagination — always set a `limit` and add appropriate `filters` to keep response times fast.
+</Warning>

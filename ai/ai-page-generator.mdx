@@ -1,0 +1,170 @@
+---
+title: "AI page generator — build sections with a prompt"
+description: "Generate entire page sections, modify layouts, rewrite copy, and replace images using a text prompt — powered by LiteLLM and your choice of AI model."
+icon: "wand-magic-sparkles"
+---
+
+The AI page generator lets you describe a page or section in plain language and have Builder construct it for you as a fully structured block tree. The same feature can also modify existing sections, rewrite text content, and suggest replacement images — all without leaving the canvas. Under the hood it uses the [LiteLLM](https://github.com/BerriAI/litellm) library, so you can connect any compatible AI provider by supplying the right API key and model identifier.
+
+## Prerequisites
+
+Before you can use any AI feature you need an API key configured in Builder Settings.
+
+<Steps>
+  <Step title="Open Builder Settings">
+    In the Frappe desk navigate to **Builder → Builder Settings**, or open the Settings panel from inside the Builder canvas.
+  </Step>
+  <Step title="Enter your API key">
+    Scroll to the **AI Settings** section and paste your key into the **AI API Key** field. The default provider is OpenRouter, so an [OpenRouter API key](https://openrouter.ai/keys) works out of the box with every listed model.
+  </Step>
+  <Step title="Save and verify">
+    Click **Save**. Use the **Test API Key** button to confirm the connection is working before you start generating.
+  </Step>
+</Steps>
+
+<Note>
+  You need **write** permission on Builder Pages to use the AI generator. If the button is greyed out, ask your System Manager to grant the correct role.
+</Note>
+
+---
+
+## Generating a new section from a prompt
+
+The generate task creates a complete page structure (up to five sections) from a single text prompt. The AI returns a root block containing a header, content sections, and a footer, all wired up with semantic HTML elements and responsive styles.
+
+<Steps>
+  <Step title="Open the AI panel">
+    With a page open in the Builder canvas, click the **AI** button in the toolbar (or press the keyboard shortcut shown in the tooltip). The AI page generator modal appears.
+  </Step>
+  <Step title="Write your prompt">
+    Describe the page or section you want. The more specific you are, the better the output. See [tips for effective prompts](#tips-for-effective-prompts) below.
+  </Step>
+  <Step title="Choose a model (optional)">
+    Select a model from the dropdown. The default is **Claude Sonnet 4.6 (Balanced)**. If you need faster generation at lower cost, choose a Flash or Mini model.
+  </Step>
+  <Step title="Attach a reference image (optional)">
+    Upload a screenshot or design mockup (under 5 MB) to give the AI visual context for layout and color choices.
+  </Step>
+  <Step title="Generate">
+    Click **Generate**. A progress indicator streams updates as each section is built. When complete, the generated blocks appear on your canvas ready to edit.
+  </Step>
+</Steps>
+
+<Tip>
+  Generation uses the `complex` task tier (up to 22 000 output tokens, temperature 0.7). If the output is cut short, try a more focused prompt or switch to a model with a higher output limit such as Kimi K2.5.
+</Tip>
+
+---
+
+## Modifying an existing section
+
+Select any block on the canvas and use the AI modify flow to change colors, layout, copy, or structure with a single instruction.
+
+<Steps>
+  <Step title="Select a block">
+    Click the section or block you want to change. The selection handles appear around it.
+  </Step>
+  <Step title="Open the AI modify panel">
+    Right-click the block and choose **Modify with AI**, or click the AI icon in the block's context toolbar.
+  </Step>
+  <Step title="Describe the change">
+    Type a specific instruction such as "Make the background a dark navy gradient and increase the heading font size to 3rem."
+  </Step>
+  <Step title="Apply">
+    Click **Modify**. The block is updated in place. All existing block IDs are preserved so undo history and component references stay intact.
+  </Step>
+</Steps>
+
+<Warning>
+  The modify task sends the full block tree to the model. Very deeply nested sections may approach the token limit. If you see a parse error, try selecting a smaller sub-block rather than the entire page root.
+</Warning>
+
+---
+
+## Rewriting text content
+
+The **Rewrite text** task uses a dedicated copywriter prompt to make existing text more professional and engaging without changing anything else about the block.
+
+1. Select a text block (heading, paragraph, or span).
+2. Open the AI modify panel and choose **Rewrite text** from the task dropdown.
+3. Optionally add an instruction such as "Rewrite in a friendly, conversational tone."
+4. Click **Apply**. Only the `innerHTML` of the block is replaced; styles and attributes are untouched.
+
+This task uses the `simple` tier (up to 1 000 tokens, temperature 0.5) so it completes quickly.
+
+---
+
+## Replacing an image
+
+The **Replace image** task asks the AI to suggest a publicly available image URL that is relevant to the current image's subject.
+
+1. Select an `img` block on the canvas.
+2. Open the AI modify panel and choose **Replace image**.
+3. Optionally describe the image you want: "Replace with a high-quality photo of a modern open-plan office."
+4. Click **Apply**. The `src` attribute is updated with the suggested URL.
+
+<Note>
+  The AI returns a URL only — it does not download or re-host images. Verify that the suggested URL is accessible and appropriately licensed before publishing.
+</Note>
+
+---
+
+## Supported models
+
+All models are accessed through [OpenRouter](https://openrouter.ai) by default. You can specify any LiteLLM-compatible model identifier in the model field, including direct provider models such as `gemini/gemini-2.0-flash` or `claude-3-5-sonnet-20241022`.
+
+<AccordionGroup>
+  <Accordion title="Claude models (Anthropic via OpenRouter)">
+    | Model | Label | Best for |
+    |-------|-------|----------|
+    | `openrouter/anthropic/claude-sonnet-4.6` | Claude Sonnet 4.6 (Balanced) | Default — quality and speed balance |
+    | `openrouter/anthropic/claude-haiku-4-6` | Claude Haiku 4.6 (Fast) | Quick iterations, lower cost |
+  </Accordion>
+  <Accordion title="Gemini models (Google via OpenRouter)">
+    | Model | Label | Best for |
+    |-------|-------|----------|
+    | `openrouter/google/gemini-3.1-pro` | Gemini 3.1 Pro (Flagship) | Highest quality, large pages |
+    | `openrouter/google/gemini-3-flash-preview` | Gemini 3 Flash (Fast) | Fast simple tasks (used automatically for text rewrites and image replacements) |
+  </Accordion>
+  <Accordion title="OpenAI and other models">
+    | Model | Label | Notes |
+    |-------|-------|-------|
+    | `openrouter/openai/gpt-5.4-mini` | GPT-5.4 Mini | Good general-purpose option |
+    | `openrouter/moonshotai/kimi-k2.5` | Kimi K2.5 (Cheapest) | Lowest cost, 2M token context |
+    | `openrouter/z-ai/glm-5` | GLM-5 (Balanced) | Alternative balanced option |
+    | `openrouter/moonshotai/kimi-k2` | Kimi K2 (Generous Free Tier) | Free tier available, no vision |
+  </Accordion>
+</AccordionGroup>
+
+<Info>
+  Simple tasks (text rewrite, image replacement) are automatically routed to **Gemini 3 Flash** regardless of the model you select, to keep them fast and cost-efficient.
+</Info>
+
+---
+
+## Tips for effective prompts
+
+The quality of generated pages depends heavily on how you describe what you want. Follow these guidelines for consistent results.
+
+<CardGroup cols={2}>
+  <Card title="Be specific about purpose" icon="bullseye">
+    Say "a SaaS landing page for a project management tool" rather than "a landing page." Include the product name, target audience, and key value proposition.
+  </Card>
+  <Card title="Describe the visual style" icon="palette">
+    Mention colors, typography preferences, and overall tone: "dark background, sans-serif fonts, minimal white space, professional tone."
+  </Card>
+  <Card title="List required sections" icon="list">
+    Enumerate sections explicitly: "hero, three-column features section, pricing table, and a footer with navigation links." The generator creates up to five sections.
+  </Card>
+  <Card title="Use the reference image" icon="image">
+    Upload a screenshot of a page you like. The AI will use the visual layout as a reference, which often produces better results than text descriptions alone.
+  </Card>
+</CardGroup>
+
+**Example prompt:**
+
+> Create a landing page for "FlowTrack", a time-tracking app for freelancers. Use a light background with a bold teal accent color. Include a hero section with a headline and CTA button, a three-column features section, and a simple footer.
+
+**Modification example:**
+
+> Change the hero background to a dark gradient from #1a1a2e to #16213e, increase the heading size to 4rem, and change the CTA button color to #e94560 with a white hover state.

@@ -1,133 +1,58 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
-icon: 'star'
+title: "Frappe Builder: Visual Website Builder for Frappe"
+description: "Frappe Builder is a low-code visual website builder that lets you design beautiful, responsive pages with a Figma-like editor and publish them instantly."
 ---
 
-## Setting up
+Frappe Builder is a low-code website builder built on the Frappe Framework. It gives you a Figma-like canvas where you drag, drop, and style blocks to build responsive web pages — then publish them with a single click. Whether you're creating marketing pages, landing pages, or a full website, Builder handles design, dynamic data, scripting, and SEO in one place.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Introduction" icon="book-open" href="/introduction">
+    Learn what Frappe Builder is, how it works, and when to use it.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Installation" icon="download" href="/installation">
+    Set up Frappe Builder using Frappe Cloud, Docker, or a local bench.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Build and publish your first page in minutes.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API Reference" icon="code" href="/api-reference/overview">
+    Explore the REST API for pages, components, and assets.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Core features
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="Canvas & blocks" icon="layer-group" href="/building-pages/canvas-overview">
+    Understand the canvas, block hierarchy, and layout controls.
+  </Card>
+  <Card title="Responsive design" icon="mobile-screen" href="/building-pages/responsive-design">
+    Design for desktop, tablet, and mobile with per-breakpoint styles.
+  </Card>
+  <Card title="Reusable components" icon="cubes" href="/building-pages/components">
+    Build once, reuse everywhere with the two-way component sync system.
+  </Card>
+  <Card title="Dynamic data" icon="database" href="/building-pages/dynamic-data">
+    Bind blocks to live Frappe data and build data-driven pages.
+  </Card>
+  <Card title="Client scripts" icon="file-code" href="/scripting/client-scripts">
+    Add interactivity to individual blocks with JavaScript.
+  </Card>
+  <Card title="AI page generator" icon="wand-magic-sparkles" href="/ai/ai-page-generator">
+    Generate and modify entire page sections using AI.
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Get started in three steps
 
-## Make your content agent ready
-
-Make your docs work for humans and AI agents alike.
-
-<Columns cols={2}>
-  <Card
-    title="Prompt component"
-    icon="robot"
-    href="/agent-ready/prompt"
-  >
-    Embed shareable AI prompts readers can copy or open in Cursor.
-  </Card>
-  <Card
-    title="Visibility"
-    icon="eye"
-    href="/agent-ready/visibility"
-  >
-    Show different content to humans and agents reading your docs.
-  </Card>
-  <Card
-    title="Contextual menu"
-    icon="bolt"
-    href="/agent-ready/contextual"
-  >
-    Give readers one-click access to Claude, ChatGPT, Cursor, and more.
-  </Card>
-  <Card
-    title="AI coding tools"
-    icon="wand-magic-sparkles"
-    href="/ai-tools/claude-code"
-  >
-    Set up Claude Code, Cursor, or Windsurf with Mintlify's skill.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Install Frappe Builder">
+    Deploy via [Frappe Cloud](https://frappecloud.com/builder/signup) for a managed instance, or self-host with Docker or bench. See [Installation](/installation) for full instructions.
+  </Step>
+  <Step title="Create your first page">
+    Open the Builder dashboard, click **New Page**, and start dragging blocks onto the canvas. Add text, images, and sections using the left panel. See [Quickstart](/quickstart).
+  </Step>
+  <Step title="Publish and share">
+    Click **Publish** in the toolbar. Your page goes live instantly at its configured route. See [Publishing pages](/publishing/publish-pages).
+  </Step>
+</Steps>

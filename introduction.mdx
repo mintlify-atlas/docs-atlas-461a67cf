@@ -1,0 +1,47 @@
+---
+title: "Introduction to Frappe Builder"
+description: "Frappe Builder is a low-code visual website builder for the Frappe ecosystem. Design, script, and publish responsive pages without leaving your Frappe site."
+keywords: ["frappe builder", "low-code", "website builder", "visual editor", "frappe cms"]
+---
+
+Frappe Builder is a low-code website builder that runs on the Frappe Framework. It gives you a Figma-like canvas where you drag, drop, and style blocks to build responsive web pages — then publish them with a single click. Pages integrate directly with your Frappe database, so you can bind content to live data, write server-side scripts to shape that data, and add client-side JavaScript to individual blocks — all without leaving the builder. The [frappe.io](https://frappe.io) website itself is built on Frappe Builder, which demonstrates its production readiness at scale.
+
+## Key features
+
+**Intuitive visual editor**
+The canvas works like Figma: select blocks, drag to reposition, resize with handles, and adjust styles in the right panel. Every change is reflected live.
+
+**Responsive views**
+Switch between desktop, tablet, and mobile breakpoints at the top of the canvas. Styles applied to a breakpoint only affect that viewport width, letting you fine-tune layouts for any screen size.
+
+**Frappe CMS integration**
+Use the Page Data Script to fetch records from any Frappe DocType using Python. Bind the returned data to blocks on the page to create fully dynamic, data-driven pages.
+
+**Client scripting**
+Attach JavaScript to individual blocks or to the whole page. Use global scripts and styles to share logic across all your pages.
+
+**One-click publishing**
+Click **Publish** in the toolbar and the page goes live immediately at its configured route. No build step, no deployment pipeline.
+
+**Performance-first**
+Builder generates clean HTML without injecting unnecessary scripts or stylesheets. Pages consistently score high on Google Lighthouse audits.
+
+**AI page generation**
+Generate and modify entire page sections from a text prompt using the built-in AI assistant.
+
+## How it fits into the Frappe ecosystem
+
+Frappe Builder is a Frappe app installed on a standard Frappe bench. It registers `Builder Page` as a website generator DocType — meaning every published `Builder Page` record becomes a publicly accessible web page at its configured route. The page renderer is wired in via `hooks.py`, so Builder pages participate in the same routing and permission system as the rest of your Frappe site.
+
+Roles that can create and publish pages are **System Manager** and **Website Manager**. Any other user can view published pages if the page does not have authenticated access enabled.
+
+## Get started
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Set up Frappe Builder using Frappe Cloud, Docker, or a local bench.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Build and publish your first page in minutes.
+  </Card>
+</CardGroup>

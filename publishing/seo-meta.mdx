@@ -1,0 +1,99 @@
+---
+title: "SEO and meta tags for Builder pages"
+description: "Configure page titles, meta descriptions, Open Graph images, canonical URLs, language attributes, and per-page favicons for better search engine visibility."
+keywords: ["SEO", "meta tags", "Open Graph", "canonical URL", "page title", "meta description", "favicon", "WebP", "language"]
+---
+
+Every Builder page exposes a set of SEO and metadata fields that control how search engines index your content and how it appears when shared on social platforms. These fields map directly to standard HTML meta tags rendered in the page `<head>`.
+
+## Page title
+
+The **Title** field (`page_title`) sets the `<title>` tag and the `og:title` Open Graph property. Search engines display this in results, and browsers show it in tabs.
+
+Good titles are:
+- 50–60 characters long
+- Descriptive of the specific page content
+- Unique across your site
+
+If you leave the title empty, Builder defaults to `"My Page"`.
+
+## Meta description
+
+The **Description** field (`meta_description`) populates the `<meta name="description">` tag. Search engines often display this as the snippet beneath your page title in results.
+
+Write descriptions that:
+- Are 130–155 characters long
+- Summarize what the visitor will find on the page
+- Are distinct from the page title — not a restatement of it
+
+If no description is set, Builder falls back to using the page title as the description.
+
+## Open Graph image
+
+The **Image** field (`meta_image`) sets the `og:image` property used when your page is shared on social platforms like LinkedIn, X, or Slack.
+
+Upload an image or attach an existing asset. Recommended dimensions are 1200×630 px. If no image is provided, Builder uses the auto-generated page preview screenshot as a fallback.
+
+<Tip>
+  Use a distinct image per page to improve click-through rates when links are shared. Generic images reduce engagement.
+</Tip>
+
+## Canonical URL
+
+The **Canonical URL** field (`canonical_url`) sets `<link rel="canonical" href="...">` to tell search engines which URL is the authoritative version of a page.
+
+Use canonical URLs when:
+- The same content is accessible at multiple routes
+- You have paginated versions of a page (point them all to the first)
+- Query strings create duplicate URLs you want consolidated
+
+If the canonical URL field is empty, Builder automatically generates the canonical from the current page URL. For the home page, it uses the bare domain URL.
+
+The canonical URL field supports Jinja templating, so you can use page data variables:
+
+```
+{{ frappe.utils.get_url() }}/blog/{{ slug }}
+```
+
+## Language
+
+The **Language** field (`language`) sets the `lang` attribute on the `<html>` element for the page. This helps search engines and screen readers identify the page language.
+
+Use standard language codes such as `en`, `es`, `fr`, or `de`. If the field is empty, Builder falls back to the **Default Language** set in Builder Settings (defaults to `en`).
+
+<Info>
+  Setting the language correctly improves accessibility and can affect how search engines rank your content in regional results.
+</Info>
+
+## Per-page favicon
+
+The **Favicon** field (`favicon`) overrides the site-wide favicon for an individual page. Upload a `.ico` file (16×16 px recommended). You can generate `.ico` files at [favicon-generator.org](https://favicon-generator.org).
+
+The favicon resolution order is:
+1. Per-page favicon (if set)
+2. Site-wide favicon from Builder Settings (if set)
+3. No favicon (browser default)
+
+## Custom meta tags
+
+Use the **Add Custom Meta Tags** button (`set_meta_tags`) to insert additional `<meta>` tags not covered by the standard fields. This is useful for platform-specific tags like `twitter:card`, structured data hints, or third-party verification tags.
+
+## Controlling indexing
+
+Beyond the meta tag fields, use the **Disable Indexing** option (on the **Options** tab) to add `<meta name="robots" content="noindex">`. See [Publishing pages](/publishing/publish-pages) for details on when to use this.
+
+## Image performance: automatic WebP conversion
+
+When **Auto convert images to WebP** is enabled in Builder Settings, Builder automatically converts uploaded PNG and JPEG images to WebP format. WebP files are typically 25–35% smaller than equivalent PNGs or JPEGs, which improves page load speed — a factor in search engine ranking.
+
+This conversion applies to all images uploaded through the Builder canvas, including meta images and favicon assets stored as regular files.
+
+<Note>
+  WebP conversion only affects newly uploaded images. Existing images already on your pages are not retroactively converted.
+</Note>
+
+## How meta tags affect indexing
+
+Search engines use the combination of title, description, and canonical URL to understand and rank your page. The `og:image` and `og:title` properties drive how your content renders in social previews, which can indirectly affect traffic through social sharing.
+
+Pages with `disable_indexing` set send a `noindex` signal but remain publicly accessible — the page can still receive direct traffic; it just won't appear in organic search results.

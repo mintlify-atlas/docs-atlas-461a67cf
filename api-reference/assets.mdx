@@ -1,0 +1,220 @@
+---
+title: "Assets API — Frappe Builder REST Endpoints"
+description: "API reference for uploading builder assets, converting PNG and JPEG images to WebP format, and fetching the installed Frappe app list."
+keywords: ["frappe builder assets api", "upload file", "convert webp", "builder image api", "get apps"]
+---
+
+The Assets API provides endpoints for managing media files used in your Builder pages. You can upload images and other files, convert existing images to WebP for smaller file sizes, and fetch the list of installed Frappe apps for the Builder navbar switcher.
+
+---
+
+## Upload a builder asset
+
+Uploads a file to the Frappe File store. If the **Auto Convert Images to WebP** setting is enabled in Builder Settings, PNG and JPEG files are automatically converted to WebP after upload.
+
+**Endpoint:** `POST /api/method/builder.api.upload_builder_asset`
+
+**Content-Type:** `multipart/form-data`
+
+**Permission required:** Authenticated user
+
+### Parameters
+
+Send the file as a standard multipart form upload. Frappe's file upload handler accepts the following form fields:
+
+<ParamField body="file" type="file" required>
+  The file to upload. Standard browser `<input type="file">` or `--form` in curl.
+</ParamField>
+<ParamField body="is_private" type="number">
+  Set to `1` to upload as a private file. Defaults to `0` (public).
+</ParamField>
+<ParamField body="folder" type="string">
+  The Frappe File folder to place the file in (e.g. `Home/builder_assets`).
+</ParamField>
+
+### Response
+
+Returns the Frappe File document.
+
+<ResponseField name="name" type="string">
+  The docname of the created File document.
+</ResponseField>
+<ResponseField name="file_name" type="string">
+  The stored file name. If auto-conversion occurred, this will end in `.webp`.
+</ResponseField>
+<ResponseField name="file_url" type="string">
+  The public URL to access the file. Use this value when setting image sources in your pages.
+</ResponseField>
+<ResponseField name="is_private" type="number">
+  `0` for public files, `1` for private.
+</ResponseField>
+
+### Example
+
+```bash
+curl --request POST \
+  --url "https://your-site.com/api/method/builder.api.upload_builder_asset" \
+  --header "Authorization: token api_key:api_secret" \
+  --form "file=@/path/to/image.png" \
+  --form "is_private=0"
+```
+
+**Response:**
+
+```json
+{
+  "message": {
+    "name": "image-a1b2c3",
+    "file_name": "image.webp",
+    "file_url": "/files/image.webp",
+    "is_private": 0
+  }
+}
+```
+
+<Tip>
+  Enable **Auto Convert Images to WebP** in **Builder Settings** to have all uploaded PNG and JPEG files converted to WebP automatically. WebP files are typically 25–35% smaller than equivalent PNGs.
+</Tip>
+
+---
+
+## Convert an image to WebP
+
+Converts an existing image to WebP format. The endpoint handles local `/files/` URLs, Builder asset URLs at `/builder_assets/`, and external HTTP URLs. If the image is already in a non-convertible format (anything other than PNG, JPEG, or JPG), the original URL is returned unchanged.
+
+**Endpoint:** `POST /api/method/builder.api.convert_to_webp`
+
+**Permission required:** Authenticated user
+
+### Parameters
+
+<ParamField body="image_url" type="string" required>
+  The URL of the image to convert. Accepted formats:
+
+  - `/files/image.png` — a file in the local Frappe file store
+  - `/builder_assets/path/to/image.jpeg` — a Builder static asset
+  - `https://example.com/image.jpg` — an external HTTP URL (the image is downloaded, converted, and saved locally)
+</ParamField>
+
+### Response
+
+Returns the new WebP file URL as a string. If the image cannot be converted, the original URL is returned.
+
+<ResponseField name="message" type="string">
+  The URL of the converted WebP file, or the original URL if conversion was not possible.
+</ResponseField>
+
+### Convertible formats
+
+| Input format | Converted |
+|---|---|
+| `.png` | Yes |
+| `.jpeg` | Yes |
+| `.jpg` | Yes |
+| All other formats | No — original URL returned |
+
+### Examples
+
+<CodeGroup>
+
+```bash Local file
+curl --request POST \
+  --url "https://your-site.com/api/method/builder.api.convert_to_webp" \
+  --header "Authorization: token api_key:api_secret" \
+  --header "Content-Type: application/json" \
+  --data '{"image_url": "/files/hero-banner.png"}'
+```
+
+```bash Builder asset
+curl --request POST \
+  --url "https://your-site.com/api/method/builder.api.convert_to_webp" \
+  --header "Authorization: token api_key:api_secret" \
+  --header "Content-Type: application/json" \
+  --data '{"image_url": "/builder_assets/images/background.jpeg"}'
+```
+
+```bash External URL
+curl --request POST \
+  --url "https://your-site.com/api/method/builder.api.convert_to_webp" \
+  --header "Authorization: token api_key:api_secret" \
+  --header "Content-Type: application/json" \
+  --data '{"image_url": "https://example.com/photo.jpg"}'
+```
+
+</CodeGroup>
+
+**Response:**
+
+```json
+{
+  "message": "/files/hero-banner.webp"
+}
+```
+
+<Note>
+  For external URLs, the converted WebP is saved to your local Frappe file store and the returned URL is a local `/files/` path.
+</Note>
+
+---
+
+## Get apps
+
+Returns the list of installed Frappe apps that the current user has access to. Used by the Builder interface to populate the app-switcher in the navbar. Responses are cached in Redis.
+
+**Endpoint:** `GET /api/method/builder.api.get_apps`
+
+**Permission required:** Authenticated user
+
+### Response
+
+Returns an array of app objects.
+
+<ResponseField name="message" type="object[]">
+  <Expandable title="App object properties">
+    <ResponseField name="name" type="string">
+      The app's internal name (e.g. `frappe`, `erpnext`).
+    </ResponseField>
+    <ResponseField name="title" type="string">
+      The display title shown in the app switcher (e.g. `Desk`).
+    </ResponseField>
+    <ResponseField name="logo" type="string">
+      Path or URL to the app's logo image.
+    </ResponseField>
+    <ResponseField name="route" type="string">
+      The URL path to open the app (e.g. `/app`).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example
+
+```bash
+curl --request GET \
+  --url "https://your-site.com/api/method/builder.api.get_apps" \
+  --header "Authorization: token api_key:api_secret"
+```
+
+**Response:**
+
+```json
+{
+  "message": [
+    {
+      "name": "frappe",
+      "logo": "/assets/builder/images/desk.png",
+      "title": "Desk",
+      "route": "/app"
+    },
+    {
+      "name": "erpnext",
+      "logo": "/assets/erpnext/images/erpnext-logo.svg",
+      "title": "ERPNext",
+      "route": "/app/erp"
+    }
+  ]
+}
+```
+
+<Note>
+  The Builder app itself is excluded from the response. The Frappe Desk entry (`name: "frappe"`) is always included as the first item regardless of whether the `frappe` app is in the permitted apps list.
+</Note>

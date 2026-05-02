@@ -1,0 +1,144 @@
+---
+title: "Components API — Frappe Builder REST Endpoints"
+description: "API reference for syncing Builder Components and managing them via the standard Frappe resource API, including list, get, and create operations."
+keywords: ["frappe builder components api", "sync component", "builder component", "reusable components api"]
+---
+
+Builder Components are reusable block trees that you create once and embed across multiple pages. When you edit a component, those changes do not propagate automatically — you call the sync endpoint to push the updated component to every page that uses it. For listing and fetching component records, you can also use the standard Frappe resource API.
+
+---
+
+## Sync a component
+
+Propagates the latest version of a component to all Builder Pages that reference it. Call this after updating a component's block definition to ensure every page reflects the change.
+
+**Endpoint:** `POST /api/method/builder.api.sync_component`
+
+**Permission required:** Builder Page — Write
+
+### Parameters
+
+<ParamField body="component_id" type="string" required>
+  The docname of the Builder Component to sync. This is the value stored in the `component_id` field, which is also used as the document name.
+</ParamField>
+
+### Response
+
+Returns `null` on success. The sync runs synchronously — when the response returns, all affected pages have been updated.
+
+### Example
+
+```bash
+curl --request POST \
+  --url "https://your-site.com/api/method/builder.api.sync_component" \
+  --header "Authorization: token api_key:api_secret" \
+  --header "Content-Type: application/json" \
+  --data '{"component_id": "hero-banner-a1b2c3"}'
+```
+
+---
+
+## Standard resource API
+
+Builder Component is a standard Frappe DocType, so you can use the Frappe resource API to list, fetch, and create component documents directly.
+
+### List components
+
+Returns a paginated list of Builder Component documents.
+
+**Endpoint:** `GET /api/resource/Builder Component`
+
+```bash
+curl --request GET \
+  --url "https://your-site.com/api/resource/Builder%20Component?fields=[\"name\",\"component_name\",\"for_web_page\"]&limit=20" \
+  --header "Authorization: token api_key:api_secret"
+```
+
+**Response:**
+
+```json
+{
+  "data": [
+    {
+      "name": "hero-banner-a1b2c3",
+      "component_name": "Hero Banner",
+      "for_web_page": null
+    },
+    {
+      "name": "footer-nav-d4e5f6",
+      "component_name": "Footer Navigation",
+      "for_web_page": "home"
+    }
+  ]
+}
+```
+
+### Get a component
+
+Returns the full document for a single Builder Component, including the `block` JSON.
+
+**Endpoint:** `GET /api/resource/Builder Component/{name}`
+
+<ParamField path="name" type="string" required>
+  The docname of the component (the `component_id` value).
+</ParamField>
+
+```bash
+curl --request GET \
+  --url "https://your-site.com/api/resource/Builder%20Component/hero-banner-a1b2c3" \
+  --header "Authorization: token api_key:api_secret"
+```
+
+**Response:**
+
+```json
+{
+  "data": {
+    "name": "hero-banner-a1b2c3",
+    "component_name": "Hero Banner",
+    "component_id": "hero-banner-a1b2c3",
+    "block": "{\"element\": \"div\", \"children\": [...]}",
+    "for_web_page": null
+  }
+}
+```
+
+### Component fields
+
+<ResponseField name="name" type="string">
+  Document name. Matches `component_id`.
+</ResponseField>
+<ResponseField name="component_name" type="string">
+  Human-readable display name for the component.
+</ResponseField>
+<ResponseField name="component_id" type="string">
+  Unique identifier for the component. Used as the docname and when calling `sync_component`.
+</ResponseField>
+<ResponseField name="block" type="string">
+  JSON string representing the component's block tree. This field is read-only via the UI — edit it programmatically with care.
+</ResponseField>
+<ResponseField name="for_web_page" type="string">
+  The Builder Page this component is scoped to, if any. Null for globally available components.
+</ResponseField>
+
+### Create a component (advanced)
+
+Creating components via the API directly is an advanced operation. In normal use, components are created from within the Builder canvas. If you are programmatically importing components, use the standard resource API:
+
+**Endpoint:** `POST /api/resource/Builder Component`
+
+<Warning>
+  The `block` field must contain valid Builder block JSON. Malformed block data can prevent pages from rendering. Only use this endpoint if you are certain of the block schema.
+</Warning>
+
+```bash
+curl --request POST \
+  --url "https://your-site.com/api/resource/Builder%20Component" \
+  --header "Authorization: token api_key:api_secret" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "component_name": "My Banner",
+    "component_id": "my-banner-unique-id",
+    "block": "{\"element\": \"div\", \"baseStyles\": {}, \"children\": []}"
+  }'
+```

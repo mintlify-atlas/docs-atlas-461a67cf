@@ -1,0 +1,186 @@
+---
+title: "Global styles and scripts for all pages"
+description: "Inject JavaScript, CSS, and arbitrary HTML into every Builder page site-wide, with per-page overrides for head and body injection points."
+keywords: ["global script", "global style", "head html", "body html", "builder settings", "frappe builder"]
+---
+
+Builder Settings provides two injection layers: a **global** layer that applies to every published Builder page, and a **per-page** layer in the Builder Page **Scripting** tab for overrides specific to one page. Both layers support raw JavaScript, CSS, and HTML inserted directly into the rendered `<head>` or `<body>`.
+
+## Global scripts and styles
+
+Navigate to **Builder > Builder Settings** to configure the global injection fields.
+
+<CardGroup cols={2}>
+  <Card title="Script" icon="code">
+    JavaScript loaded on every Builder page. Builder minifies and serves it from a versioned public URL stored in **Script Public URL**.
+  </Card>
+  <Card title="Style" icon="paintbrush">
+    CSS loaded on every Builder page. Builder compresses and serves it from a versioned public URL stored in **Style Public URL**.
+  </Card>
+  <Card title="Head HTML" icon="brackets-curly">
+    Raw HTML appended at the end of `<head>` on every page. Use this for meta tags, preconnect hints, or third-party snippet tags that must go in the head.
+  </Card>
+  <Card title="Body HTML" icon="brackets-curly">
+    Raw HTML appended at the end of `<body>` on every page. Use this for chat widgets, consent banners, or analytics scripts that should load after the page content.
+  </Card>
+</CardGroup>
+
+### Use cases for global scripts
+
+<AccordionGroup>
+  <Accordion title="Analytics (e.g. Plausible, Umami)">
+    ```javascript global-analytics.js
+    // Self-hosted Plausible
+    (function () {
+      var script = document.createElement("script");
+      script.defer = true;
+      script.dataset.domain = "yoursite.com";
+      script.src = "https://plausible.io/js/script.js";
+      document.head.appendChild(script);
+    })();
+    ```
+  </Accordion>
+  <Accordion title="Live chat widget">
+    Use **Body HTML** for chat widgets since they render UI that belongs at the bottom of the page:
+
+    ```html body-chat-widget.html
+    <script>
+      window.chatwootSettings = {
+        hideMessageBubble: false,
+        position: "right",
+        locale: "en",
+      };
+    </script>
+    <script
+      src="https://app.chatwoot.com/packs/js/sdk.js"
+      defer
+      async
+    ></script>
+    ```
+  </Accordion>
+  <Accordion title="Web fonts">
+    Load a Google Font or a self-hosted font in **Head HTML**:
+
+    ```html head-fonts.html
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    ```
+
+    Then reference the font in **Style**:
+
+    ```css global-fonts.css
+    :root {
+      --font-body: "Inter", sans-serif;
+    }
+
+    body {
+      font-family: var(--font-body);
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### Use cases for global styles
+
+```css global-styles.css
+/* CSS reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Smooth scroll */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Utility classes available on all pages */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.container {
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+}
+```
+
+<Note>
+  The **Script Public URL** and **Style Public URL** fields are read-only. Builder updates them automatically each time you save Builder Settings so that browsers receive the latest file.
+</Note>
+
+## Per-page head and body HTML
+
+Each Builder Page has its own **Head HTML** and **Body HTML** fields under the **Scripting** tab. These are appended to the global injection — they do not replace it.
+
+Use per-page fields when:
+
+- A specific page needs a third-party widget not present site-wide (e.g. a booking calendar only on the contact page).
+- A page requires a unique schema.org structured data block.
+- You want to load a library only where it is used to avoid slowing down other pages.
+
+### Example: Structured data on a product page
+
+```html product-page-head.html
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": "Ergonomic Office Chair",
+  "description": "Lumbar support, adjustable armrests, breathable mesh back.",
+  "brand": {
+    "@type": "Brand",
+    "name": "Your Brand"
+  },
+  "offers": {
+    "@type": "Offer",
+    "priceCurrency": "USD",
+    "price": "299.00",
+    "availability": "https://schema.org/InStock"
+  }
+}
+</script>
+```
+
+### Example: A/B testing snippet on a landing page
+
+```html landing-page-body.html
+<!-- Google Optimize -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=GTM-XXXXXXX"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { dataLayer.push(arguments); }
+  gtag("js", new Date());
+  gtag("config", "GTM-XXXXXXX");
+</script>
+```
+
+<Tip>
+  Per-page **Body HTML** is a good place for page-specific event tracking that you do not want loaded everywhere.
+</Tip>
+
+## Injection order
+
+The final rendered page assembles its `<head>` and `<body>` in the following order:
+
+1. Builder's own stylesheet and runtime scripts
+2. Global **Head HTML** (from Builder Settings)
+3. Per-page **Head HTML** (from Builder Page)
+4. Page content (blocks rendered to HTML)
+5. Global **Body HTML** (from Builder Settings)
+6. Per-page **Body HTML** (from Builder Page)
+7. Global **Script** public URL (`<script src="...">`)
+8. Per-page **Client Scripts** public URLs
+
+This ordering ensures that global utilities are available before page-specific scripts run.

@@ -1,0 +1,114 @@
+---
+title: "Publishing pages in Frappe Builder"
+description: "Publish and unpublish pages, set static and dynamic routes, restrict access to logged-in users, and organize pages into folders in Frappe Builder."
+keywords: ["publish", "unpublish", "route", "dynamic route", "access control", "page folders", "duplicate page"]
+---
+
+Publishing a page makes it publicly accessible at its route on your site. Until you publish, changes remain in draft and visitors see nothing — or the previous published version if the page was live before. Builder separates draft content from live content so you can iterate freely without affecting what visitors see.
+
+## Publishing and unpublishing
+
+Open a page in the Builder editor. The toolbar shows a **Publish** button when the page has unpublished draft changes. Clicking it saves your draft as the live version and sets the `published` flag to `1`.
+
+To take a page offline, use the **Unpublish** option from the page menu. The route immediately stops resolving, and if the page was set as the home page, Builder automatically clears that setting in Builder Settings.
+
+<Note>
+  Unpublishing does not delete the page or its content. You can republish at any time.
+</Note>
+
+## Setting a page route
+
+The `route` field controls the URL path where your page is served. For example, setting the route to `/about` makes the page available at `https://yoursite.com/about`.
+
+Routes default to `pages/<page-id>` when a page is first created. You should set a meaningful route before publishing.
+
+<Steps>
+  <Step title="Open page settings">
+    In the Builder editor, open the page settings panel.
+  </Step>
+  <Step title="Set the route">
+    Enter your desired path in the **Route** field (e.g., `/about` or `/blog`). Omit a trailing slash.
+  </Step>
+  <Step title="Save and publish">
+    Save the page. The new route takes effect immediately on the next publish.
+  </Step>
+</Steps>
+
+<Warning>
+  Changing a live page's route breaks any existing links or bookmarks to the old URL. Consider setting up a redirect if traffic matters.
+</Warning>
+
+## Dynamic routes
+
+Dynamic routes let a single page serve content for multiple URLs by capturing path segments as variables. Enable this by including a colon-prefixed parameter in the route:
+
+```
+/blog/:slug
+/profile/:username
+/products/:category/:id
+```
+
+Builder automatically detects dynamic syntax when you save — if the route contains `:` or `<`, the `dynamic_route` flag is set for you.
+
+The captured parameters are available in your [page data script](/scripting/page-data-scripts) via `frappe.form_dict`. For example, with route `/blog/:slug`, accessing `/blog/my-first-post` makes `frappe.form_dict.slug` equal to `"my-first-post"`.
+
+```python
+# Page data script example for /blog/:slug
+slug = frappe.form_dict.get("slug")
+post = frappe.db.get_value("Blog Post", {"slug": slug}, ["title", "content"], as_dict=True)
+data.title = post.title
+data.content = post.content
+```
+
+<Info>
+  Pages with dynamic routes are never cached, since each URL can produce different content.
+</Info>
+
+## Setting the home page
+
+To serve a Builder page at the site root (`/`), go to **Builder Settings** and set the **Home Page** field to your page's route (e.g., `/landing`). Only one page can be the home page at a time.
+
+If you unpublish the current home page, Builder automatically clears the home page setting.
+
+## Access control
+
+By default, pages are accessible to all visitors including guests. Enable **Authenticated Access** on a page to restrict it to logged-in users only.
+
+When a guest visits an authenticated page, Builder raises a permission error: `"Please log in to view this page."` Your site's login flow handles the redirect.
+
+<Tip>
+  Use authenticated access for member-only content, dashboards, or pages that expose user-specific data via page data scripts.
+</Tip>
+
+## Disabling search engine indexing
+
+Enable **Disable Indexing** on a page to add `<meta name="robots" content="noindex">` to the rendered HTML. Search engines that respect this tag will not index the page.
+
+Use this for:
+- Staging or preview pages you do not want appearing in search results
+- Private or authenticated pages
+- Duplicate content you want to suppress
+
+<Note>
+  Disabling indexing does not prevent visitors from accessing the page directly. It only signals to crawlers.
+</Note>
+
+## Organizing pages with folders
+
+Use **Project Folders** to group related pages in the Builder page list. Folders are purely organizational — they do not affect routes or published URLs.
+
+To assign a page to a folder, select the folder from the **Project Folder** field in page settings. You can also bulk-assign pages to a folder from the page list view.
+
+To remove a folder, use the folder management UI. Pages in a deleted folder are unassigned but not deleted.
+
+## Previewing before publishing
+
+Use the **Preview** button in the editor toolbar to view the current draft without publishing. The preview renders draft blocks rather than the published blocks, so you can verify your changes exactly as visitors will see them.
+
+Preview URLs are temporary and require you to be logged in. They are not intended for sharing with external reviewers.
+
+## Duplicating a page
+
+To create a copy of a page with the same blocks and settings, use the **Duplicate** option from the page menu. The duplicate gets a new unique name and a blank route — you must set a route before publishing the copy.
+
+Client scripts attached to the original page are also duplicated as new script documents, so changes to one page's scripts do not affect the other.

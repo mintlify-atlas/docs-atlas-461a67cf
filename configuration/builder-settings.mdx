@@ -1,0 +1,162 @@
+---
+title: "Builder Settings — site-wide configuration reference"
+description: "Configure global scripts, styles, favicon, image handling, dark mode, language, developer options, and the AI API key for your Frappe Builder site."
+icon: "gear"
+---
+
+Builder Settings is a single-record configuration document in Frappe that controls site-wide behavior for every page built with Frappe Builder. Changes here apply globally — you do not need to republish individual pages after updating most settings. Open it from **Frappe Desk → Builder → Builder Settings**. Only users with the **System Manager** or **Website Manager** role can edit these settings.
+
+---
+
+## Global scripts and styles
+
+These fields let you inject JavaScript and CSS into every page Builder publishes, without modifying individual pages.
+
+<AccordionGroup>
+  <Accordion title="Script">
+    **Field:** `script` — JavaScript code editor (JS)
+
+    Write JavaScript here to have it loaded on every Builder page. This is the right place for analytics initialisation, custom event listeners, or any cross-page utility functions.
+
+    When you save, Builder writes the code to a file on disk and exposes it at the public URL shown in **Script Public URL**. Reference that URL in `Head HTML` if you need to control load order, otherwise Builder loads it automatically.
+
+    Leave this field empty if you have no global script to add.
+  </Accordion>
+  <Accordion title="Style">
+    **Field:** `style` — CSS code editor (CSS)
+
+    Write CSS here to apply it to every Builder page. Use this for global resets, typography defaults, custom utility classes, or brand color variables.
+
+    Like the script field, the compiled file is available at the URL shown in **Style Public URL**.
+  </Accordion>
+  <Accordion title="Script Public URL (read-only)">
+    **Field:** `script_public_url` — Read Only
+
+    The public URL at which Builder serves the compiled global script file. This URL includes a cache-busting hash that updates each time you save the script. You can reference this URL in third-party systems that need to load your script.
+  </Accordion>
+  <Accordion title="Style Public URL (read-only)">
+    **Field:** `style_public_url` — Read Only
+
+    The public URL for the compiled global style file, updated with a new hash on every save.
+  </Accordion>
+  <Accordion title="Head HTML">
+    **Field:** `head_html` — HTML code editor
+
+    Raw HTML appended to the end of the `<head>` element on every page. Use this for third-party `<meta>` tags, font imports (`<link>`), analytics scripts that must load in the head, or any other head-level markup.
+
+    <Warning>
+      Content here is injected verbatim into the document `<head>`. Malformed HTML can break page rendering site-wide. Test changes in a staging environment before applying them to production.
+    </Warning>
+  </Accordion>
+  <Accordion title="Body HTML">
+    **Field:** `body_html` — HTML code editor
+
+    Raw HTML appended to the end of the `<body>` element on every page. Suitable for chat widgets, cookie consent banners, deferred analytics tags, or any markup that should render after the page content.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Landing page
+
+<AccordionGroup>
+  <Accordion title="Home Page">
+    **Field:** `home_page` — Text
+
+    The route (path) of the page Builder should serve as the site home page. For example, entering `/home` makes the page at that route respond to requests for `/`.
+
+    When a logged-in user visits the site root, Frappe uses this value to redirect them to the correct landing page. The value is cached; Builder clears the cache automatically when you change this field.
+  </Accordion>
+  <Accordion title="Favicon">
+    **Field:** `favicon` — Attach Image
+
+    Upload a `.ico` file to use as the browser tab icon for all Builder pages. The recommended size is 16×16 px. You can generate a compatible `.ico` file at [favicon-generator.org](https://favicon-generator.org).
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Image settings
+
+<AccordionGroup>
+  <Accordion title="Auto convert images to WebP">
+    **Field:** `auto_convert_images_to_webp` — Checkbox  
+    **Default:** Enabled
+
+    When enabled, images uploaded to the Builder canvas (PNG and JPEG) are automatically converted to the WebP format before being stored. WebP files are significantly smaller than PNG or JPEG at equivalent visual quality, which improves page load times and Lighthouse scores.
+
+    Disable this only if you have a specific reason to preserve the original format — for example, if downstream systems require PNG or JPEG inputs.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Display
+
+<AccordionGroup>
+  <Accordion title="Disable Auto Dark Mode">
+    **Field:** `disable_auto_dark_mode` — Checkbox  
+    **Default:** Disabled (auto dark mode is active)
+
+    When left at the default, Builder applies automatic color scheme adjustments to pages when the visitor's system is set to dark mode. Enable this checkbox to turn off those adjustments globally so pages always render in their designed light appearance.
+
+    Changing this setting clears the page cache for all published pages so visitors receive the updated behavior immediately.
+
+    <Tip>
+      If you want dark mode support but want full manual control over the dark-mode styles, disable auto dark mode and apply your own `prefers-color-scheme: dark` rules in the **Style** field or in individual page scripts.
+    </Tip>
+  </Accordion>
+  <Accordion title="Default Language">
+    **Field:** `default_language` — Text  
+    **Default:** `en`
+
+    The HTML `lang` attribute value applied to the `<html>` element of every Builder page. Set this to the BCP 47 language tag that matches the primary language of your site (e.g., `es` for Spanish, `fr` for French, `pt-BR` for Brazilian Portuguese).
+
+    Correct language codes help screen readers, search engines, and browser translation tools handle your content appropriately.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Developer options
+
+<AccordionGroup>
+  <Accordion title="Execute Block Scripts in Editor">
+    **Field:** `execute_block_scripts_in_editor` — Select  
+    **Default:** `Restricted`
+
+    Controls whether client scripts attached to blocks run while you are editing a page in the Builder canvas. The three options are:
+
+    | Option | Behavior |
+    |--------|----------|
+    | **Don't Execute** | Scripts never run inside the editor. The canvas is a static preview. |
+    | **Restricted** | Scripts run but with limited access — click handlers and navigation are intercepted to prevent accidental page changes. |
+    | **Unrestricted** | Scripts run exactly as they would on the published page. Useful for debugging complex interactions, but be cautious with scripts that redirect or mutate the DOM aggressively. |
+
+    Leave this at **Restricted** for day-to-day editing. Switch to **Unrestricted** temporarily when you need to test a script's exact runtime behavior.
+  </Accordion>
+  <Accordion title="Restrict Click Handlers">
+    **Field:** `restrict_click_handlers` — Checkbox  
+    **Default:** Enabled
+
+    When enabled, click event handlers on blocks are intercepted inside the editor so that clicking a button or link selects the block rather than following the handler. This prevents accidental navigation or form submissions while designing.
+
+    Disable only if you need unrestricted script execution in the editor and have already set **Execute Block Scripts in Editor** to **Unrestricted**.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## AI settings
+
+<AccordionGroup>
+  <Accordion title="AI API Key">
+    **Field:** `ai_api_key` — Password
+
+    The API key used to authenticate requests to your AI model provider. The key is stored encrypted and is never exposed in the UI after saving.
+
+    By default, Builder routes AI requests through [OpenRouter](https://openrouter.ai), so an OpenRouter API key is all you need to access every listed model (Claude, Gemini, GPT, Kimi, GLM). If you prefer to call a provider directly, enter a provider-specific API key and specify the full LiteLLM model identifier in the AI panel when generating.
+
+    See [AI page generator](/ai/ai-page-generator) for setup instructions and a list of supported models.
+  </Accordion>
+</AccordionGroup>

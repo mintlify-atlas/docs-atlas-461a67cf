@@ -1,0 +1,158 @@
+---
+title: "Client scripts for Builder pages"
+description: "Run JavaScript on your Builder pages at the page level or scoped to individual blocks, with configurable security modes for the editor."
+keywords: ["client script", "javascript", "block script", "page script", "frappe builder"]
+---
+
+Client scripts let you add custom JavaScript behavior to your Builder pages. There are two scopes: **page-level scripts** that load once when the page initializes, and **block-level scripts** that are scoped to a specific block on the canvas. Both run in the visitor's browser after the page HTML is rendered.
+
+## Page-level client scripts
+
+A Builder Client Script is a standalone doctype with a `script_type` of either `JavaScript` or `CSS`. When you attach one to a page, Builder minifies the script, writes it to a versioned public file (e.g. `/files/page_scripts/my-script-abc123.js`), and loads it on every request for that page.
+
+Scripts are attached to a page through the **Client Scripts** multi-select field on the **Scripting** tab of the Builder Page doctype.
+
+<Steps>
+  <Step title="Create a Builder Client Script">
+    Go to **Builder > Builder Client Script** and click **New**. Give the script a descriptive name, set **Script Type** to `JavaScript`, and write your code in the **Script** editor.
+
+    ```javascript analytics-init.js
+    // Runs once when the page finishes loading
+    document.addEventListener("DOMContentLoaded", function () {
+      console.log("Page ready:", window.location.pathname);
+    });
+    ```
+  </Step>
+  <Step title="Attach the script to a page">
+    Open your Builder Page, navigate to the **Scripting** tab, and add the script in the **Client Scripts** field. You can attach multiple scripts — they load in the order they are listed.
+
+    <Tip>
+      Use **Builder > API > reorder_client_scripts** if you need to control load order programmatically.
+    </Tip>
+  </Step>
+  <Step title="Publish the page">
+    Save and publish the page. Builder regenerates the versioned script URL on every save, so browsers always receive the latest version.
+  </Step>
+</Steps>
+
+### CSS client scripts
+
+Setting **Script Type** to `CSS` works the same way. The stylesheet is compressed and served from `/files/page_styles/`. Use this for page-specific overrides that do not belong in your global styles.
+
+```css card-overrides.css
+.product-card {
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.product-card:hover {
+  transform: translateY(-2px);
+  transition: transform 0.2s ease;
+}
+```
+
+## Block-level scripts
+
+Every block on the canvas has a `blockClientScript` property. Code in this field is scoped to that block and runs when the block is mounted. Use block scripts for self-contained interactions that only make sense for one element.
+
+Select a block in the editor, open its **Script** panel, and enter JavaScript directly:
+
+```javascript block-toggle-script.js
+// `this` refers to the block's root DOM element
+const btn = this.querySelector(".toggle-btn");
+const content = this.querySelector(".collapsible-content");
+
+if (btn && content) {
+  btn.addEventListener("click", function () {
+    const isOpen = content.style.display !== "none";
+    content.style.display = isOpen ? "none" : "block";
+    btn.textContent = isOpen ? "Show more" : "Show less";
+  });
+}
+```
+
+<Note>
+  The `this` keyword inside a block script refers to the block's root DOM element — the same element you selected on the canvas.
+</Note>
+
+## Common patterns
+
+<AccordionGroup>
+  <Accordion title="Show or hide elements">
+    ```javascript show-hide.js
+    document.addEventListener("DOMContentLoaded", function () {
+      const banner = document.getElementById("promo-banner");
+      const dismissed = localStorage.getItem("banner-dismissed");
+
+      if (banner && dismissed) {
+        banner.style.display = "none";
+      }
+
+      const closeBtn = document.getElementById("close-banner");
+      if (closeBtn) {
+        closeBtn.addEventListener("click", function () {
+          banner.style.display = "none";
+          localStorage.setItem("banner-dismissed", "true");
+        });
+      }
+    });
+    ```
+  </Accordion>
+  <Accordion title="Handle click events">
+    ```javascript click-handler.js
+    document.addEventListener("DOMContentLoaded", function () {
+      document.querySelectorAll("[data-action='add-to-cart']").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const itemId = btn.dataset.itemId;
+          // call your cart API here
+          console.log("Adding item:", itemId);
+        });
+      });
+    });
+    ```
+  </Accordion>
+  <Accordion title="Fetch data with fetch()">
+    ```javascript fetch-data.js
+    document.addEventListener("DOMContentLoaded", async function () {
+      try {
+        const response = await fetch("/api/resource/Item?fields=[\"name\",\"item_name\",\"standard_rate\"]&limit=10");
+        const result = await response.json();
+        const container = document.getElementById("item-list");
+
+        if (container && result.data) {
+          result.data.forEach(function (item) {
+            const el = document.createElement("div");
+            el.className = "item-row";
+            el.textContent = `${item.item_name} — ₹${item.standard_rate}`;
+            container.appendChild(el);
+          });
+        }
+      } catch (err) {
+        console.error("Failed to load items:", err);
+      }
+    });
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Security and execution modes
+
+Builder Settings exposes two controls under **Developer Options** that govern how scripts behave.
+
+### Execute block scripts in editor
+
+The `execute_block_scripts_in_editor` setting has three options:
+
+| Option | Behavior |
+|---|---|
+| **Don't Execute** | Block scripts are never run inside the canvas editor. |
+| **Restricted** | Block scripts run in the editor but DOM access is sandboxed. This is the default. |
+| **Unrestricted** | Block scripts run in the editor with full browser access. Use only in trusted environments. |
+
+### Restrict click handlers
+
+When **Restrict Click Handlers** is enabled (the default), click events attached via block scripts are intercepted in the editor so they do not interfere with block selection. Disable this only if you need to test click interactions directly on the canvas.
+
+<Warning>
+  Setting **Execute Block Scripts in Editor** to `Unrestricted` allows arbitrary JavaScript to run inside the builder interface. Only use this in development environments with trusted scripts.
+</Warning>

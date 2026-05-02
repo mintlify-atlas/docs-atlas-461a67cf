@@ -1,0 +1,154 @@
+---
+title: "Design variables for consistent theming"
+description: "Define reusable CSS custom properties in Builder Variables to enforce a consistent color palette, spacing scale, and typography across every page."
+keywords: ["variables", "css custom properties", "design tokens", "color", "spacing", "theming", "frappe builder"]
+---
+
+Builder Variables are named design tokens stored as CSS custom properties. Instead of hard-coding a hex value or a pixel measurement in every block, you define a variable once and reference it anywhere on the canvas with `var(--variable-name)`. When you update the variable, every block that uses it updates automatically.
+
+## Variable types
+
+Builder supports two categories of variables, matching the `type` field in the Builder Variable doctype.
+
+<CardGroup cols={2}>
+  <Card title="Color" icon="palette">
+    Stores a color value such as `#3b82f6`, `hsl(217 91% 60%)`, or `rgb(59 130 246)`. Color variables optionally accept a **Dark Value** that Builder applies when the visitor's system uses dark mode.
+  </Card>
+  <Card title="Spacing" icon="ruler">
+    Stores a length value such as `1rem`, `16px`, or `clamp(1rem, 2vw, 1.5rem)`. Use spacing variables for padding, margin, gap, and border-radius to maintain a consistent spatial rhythm.
+  </Card>
+</CardGroup>
+
+## Creating variables
+
+<Steps>
+  <Step title="Open the Variables panel">
+    In the Builder editor, open the **Variables** panel from the left sidebar or navigate to **Builder > Builder Variable** in the Frappe desk.
+  </Step>
+  <Step title="Add a new variable">
+    Click **New** and fill in:
+
+    - **Variable Name** — the CSS custom property name without the `--` prefix, e.g. `primary-color`.
+    - **Type** — `Color` or `Spacing`.
+    - **Value** — the CSS value, e.g. `#2563eb` or `1.5rem`.
+    - **Dark Value** — (Color only) the value to use in dark mode, e.g. `#60a5fa`.
+  </Step>
+  <Step title="Use the variable in a block">
+    Select a block on the canvas, open its style panel, and enter `var(--primary-color)` in any CSS value field — background color, border color, text color, and so on.
+  </Step>
+</Steps>
+
+## Using variables in block styles
+
+Once defined, a variable is available as a CSS custom property on the `:root` element of every Builder page. Reference it using the standard CSS `var()` function.
+
+```css using-variables.css
+/* In a block's custom CSS or any style property value */
+
+.hero-section {
+  background-color: var(--brand-bg);
+  color: var(--text-primary);
+  padding: var(--section-padding);
+}
+
+.cta-button {
+  background-color: var(--primary-color);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-base);
+}
+```
+
+<Note>
+  Variable names in the Builder panel do not include the `--` prefix. Builder prepends it automatically when generating the CSS custom property declaration.
+</Note>
+
+## Example: color palette and typography scale
+
+The following example defines a complete set of variables for a branded site. Enter each one as a separate Builder Variable record.
+
+<CodeGroup>
+
+```text Color variables
+variable_name: primary-color        value: #2563eb      dark_value: #60a5fa
+variable_name: primary-hover        value: #1d4ed8      dark_value: #93c5fd
+variable_name: text-primary         value: #111827      dark_value: #f9fafb
+variable_name: text-muted           value: #6b7280      dark_value: #9ca3af
+variable_name: brand-bg             value: #f8fafc      dark_value: #0f172a
+variable_name: surface              value: #ffffff      dark_value: #1e293b
+variable_name: border-color         value: #e2e8f0      dark_value: #334155
+```
+
+```text Spacing variables
+variable_name: spacing-xs           value: 0.25rem
+variable_name: spacing-sm           value: 0.5rem
+variable_name: spacing-md           value: 1rem
+variable_name: spacing-lg           value: 1.5rem
+variable_name: spacing-xl           value: 2rem
+variable_name: spacing-2xl          value: 3rem
+variable_name: section-padding      value: clamp(2rem, 5vw, 5rem)
+variable_name: radius-sm            value: 4px
+variable_name: radius-md            value: 8px
+variable_name: radius-lg            value: 16px
+```
+
+</CodeGroup>
+
+Reference them in block styles:
+
+```css applying-tokens.css
+/* Primary button */
+.btn-primary {
+  background-color: var(--primary-color);
+  color: #fff;
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-radius: var(--radius-md);
+}
+
+.btn-primary:hover {
+  background-color: var(--primary-hover);
+}
+
+/* Card component */
+.card {
+  background-color: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg);
+}
+
+/* Section wrapper */
+.section {
+  padding-block: var(--section-padding);
+  background-color: var(--brand-bg);
+}
+```
+
+## Dark mode support
+
+Color variables with a **Dark Value** cause Builder to emit a `prefers-color-scheme: dark` media query that overrides the variable for visitors on dark-mode devices. You do not need to write the media query yourself.
+
+The generated CSS looks like this:
+
+```css generated-dark-mode.css
+:root {
+  --primary-color: #2563eb;
+  --text-primary: #111827;
+  --brand-bg: #f8fafc;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary-color: #60a5fa;
+    --text-primary: #f9fafb;
+    --brand-bg: #0f172a;
+  }
+}
+```
+
+<Tip>
+  You can disable automatic dark mode globally in **Builder Settings > Disable Auto Dark Mode**. This prevents Builder from emitting any `prefers-color-scheme` overrides, giving you full manual control.
+</Tip>
+
+## Standard variables
+
+Variables with **Is Standard** enabled are shipped with the Builder app and restored on every bench migration. Avoid editing standard variables directly — duplicate them with a new name if you need a custom value.

@@ -1,0 +1,129 @@
+---
+title: "Responsive design with per-breakpoint styles"
+description: "Design for desktop, tablet, and mobile in Frappe Builder using the viewport switcher and per-breakpoint style overrides across three independent style layers."
+keywords: ["responsive", "breakpoint", "mobile", "tablet", "desktop", "styles", "viewport", "mobileStyles", "tabletStyles"]
+---
+
+Frappe Builder uses a **desktop-first** responsive model. You design for desktop by default, then add overrides for tablet and mobile. Each block stores three independent style maps: `baseStyles` for desktop, `tabletStyles` for tablet, and `mobileStyles` for mobile. At render time the styles are merged in order, so a mobile override takes precedence over a tablet override, which takes precedence over the base desktop styles.
+
+## Breakpoints
+
+The breakpoints are defined in `builder/builder/doctype/builder_page/builder_page.py`:
+
+```python
+# From builder/builder/doctype/builder_page/builder_page.py:45
+MOBILE_BREAKPOINT = 576
+TABLET_BREAKPOINT = 768
+DESKTOP_BREAKPOINT = 1024
+```
+
+The canvas renders viewports at fixed widths that reflect these breakpoints:
+
+| Viewport | Canvas width | Style layer |
+|---|---|---|
+| Desktop | 1400 px | `baseStyles` |
+| Tablet | 800 px | `tabletStyles` (merged over `baseStyles`) |
+| Mobile | 420 px | `mobileStyles` (merged over `tabletStyles` then `baseStyles`) |
+
+## Style inheritance
+
+When Builder resolves styles for a block, it applies layers in this order:
+
+```typescript
+// From frontend/src/block.ts:422
+private getInheritedStyleValue(style: styleProperty, breakpoint: string): StyleValue | undefined {
+  switch (breakpoint) {
+    case "mobile":
+      return this.mobileStyles[style] || this.tabletStyles[style] || this.baseStyles[style];
+    case "tablet":
+      return this.tabletStyles[style] || this.baseStyles[style];
+    default:
+      return this.baseStyles[style];
+  }
+}
+```
+
+This means:
+- A style set only in `baseStyles` applies on all three breakpoints.
+- A style set in `tabletStyles` overrides `baseStyles` on tablet and mobile.
+- A style set in `mobileStyles` only overrides on mobile.
+
+## Switching between viewports
+
+The viewport icons appear above the canvas frame. Click an icon to toggle that viewport on or off. Multiple viewports can be visible at the same time — Builder renders them side by side.
+
+```typescript
+// From frontend/src/components/BuilderCanvas.vue:357
+function selectBreakpoint(ev: MouseEvent, breakpoint: BreakpointConfig) {
+  if (isCtrlOrCmd(ev)) {
+    // Ctrl/Cmd+click: show only this viewport
+    canvasProps.breakpoints.forEach((bp) => {
+      bp.visible = bp.device === breakpoint.device;
+    });
+  } else {
+    // Regular click: toggle this viewport
+    breakpoint.visible = !breakpoint.visible;
+  }
+}
+```
+
+<Tip>
+  Use `Ctrl+click` (`Cmd+click` on macOS) on a viewport icon to focus exclusively on that viewport, hiding the others. This is useful when editing mobile styles in detail.
+</Tip>
+
+## Setting styles for a breakpoint
+
+<Steps>
+  <Step title="Switch to the target viewport">
+    Click the **Tablet** or **Mobile** icon above the canvas to activate that viewport. The active breakpoint label is shown above the canvas frame.
+  </Step>
+  <Step title="Select a block">
+    Click the block you want to adjust. The properties panel reflects the current breakpoint's resolved styles.
+  </Step>
+  <Step title="Make your changes">
+    Change any style in the properties panel. The value is written to `tabletStyles` or `mobileStyles` for the active breakpoint, leaving `baseStyles` untouched.
+  </Step>
+  <Step title="Verify inheritance">
+    Switch back to desktop to confirm the desktop layout is unchanged. The per-breakpoint override only affects the target breakpoint and narrower ones.
+  </Step>
+</Steps>
+
+## Checking for overrides
+
+A block shows an indicator in the properties panel when it has breakpoint-specific overrides. You can reset all overrides for a breakpoint using the **Reset overrides** action, which clears the entire style layer:
+
+```typescript
+// From frontend/src/block.ts:217
+resetOverrides(breakpoint: string) {
+  if (breakpoint === "mobile") {
+    this.mobileStyles = {};
+  }
+  if (breakpoint === "tablet") {
+    this.tabletStyles = {};
+  }
+}
+```
+
+## Tips for responsive layouts
+
+<AccordionGroup>
+  <Accordion title="Start from desktop, then adapt">
+    Build the full desktop layout first. Switch to tablet and adjust spacing, font sizes, and column counts. Then switch to mobile and simplify further. Working top-down avoids unintentional style conflicts.
+  </Accordion>
+  <Accordion title="Use flex-direction for stacking">
+    Container blocks in row layout (`flexDirection: row`) should switch to `flexDirection: column` on mobile so that side-by-side sections stack vertically. Set this override in `mobileStyles` on the container.
+  </Accordion>
+  <Accordion title="Adjust font sizes per breakpoint">
+    Large heading sizes that work on desktop often need to be reduced on mobile. Set `mobileStyles.fontSize` on heading blocks without changing the desktop `baseStyles`.
+  </Accordion>
+  <Accordion title="Hide or show blocks per viewport">
+    Set `display: none` in a breakpoint's style layer to hide a block on that viewport. For example, hide a decorative desktop-only image on mobile by adding `mobileStyles: { display: "none" }`. The block remains fully editable in the layers panel.
+  </Accordion>
+  <Accordion title="Use percentage widths for fluid layouts">
+    Prefer percentage or `auto` widths over fixed pixel widths for container blocks so they adapt naturally to narrower viewports without requiring explicit mobile overrides.
+  </Accordion>
+</AccordionGroup>
+
+## Cascading styles with components
+
+When a block is derived from a component, its styles cascade in the same order but with the component definition as an additional starting layer. The `getStyles` method resolves: component styles → `baseStyles` → `tabletStyles` → `mobileStyles`. Per-instance overrides always win over the component definition at the same breakpoint.

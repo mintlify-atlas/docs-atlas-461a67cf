@@ -1,0 +1,111 @@
+---
+title: "Canvas overview — Frappe Builder editor"
+description: "Learn how the Frappe Builder editor is laid out: the canvas area, block-layers panel, properties panel, toolbar, and viewport controls."
+keywords: ["canvas", "editor", "zoom", "pan", "block layers", "properties panel", "viewport", "breakpoint"]
+---
+
+The Frappe Builder editor is a single-screen interface that combines a live, interactive canvas with panels for structure and styling. Everything you need to build a page — adding blocks, adjusting layout, setting styles, and switching viewports — is accessible without leaving this screen.
+
+## Editor layout
+
+The editor is divided into four main zones.
+
+<CardGroup cols={2}>
+  <Card title="Left panel" icon="layers">
+    Shows the block-layer tree (hierarchy view) and a template/block picker for adding new content.
+  </Card>
+  <Card title="Canvas area" icon="monitor">
+    The central live preview of your page. Every change you make is rendered immediately.
+  </Card>
+  <Card title="Right panel" icon="sliders">
+    Contextual properties for the selected block: layout, spacing, typography, background, and more.
+  </Card>
+  <Card title="Toolbar" icon="toolbar">
+    Top bar with page controls: undo/redo, viewport switcher, save, preview, and publish.
+  </Card>
+</CardGroup>
+
+## Navigating the canvas
+
+### Zoom and pan
+
+The canvas supports both zoom and pan so you can work comfortably at any scale.
+
+| Action | Shortcut |
+|---|---|
+| Zoom in | `Ctrl +` / `Cmd +` or scroll up |
+| Zoom out | `Ctrl -` / `Cmd -` or scroll down |
+| Pan | Hold `Space` and drag |
+| Fit to screen | Click the **fit screen** icon in the bottom center |
+| Reset zoom | The zoom percentage button at the bottom center shows the current level and resets on click |
+
+The current zoom level is shown as a percentage at the bottom center of the canvas. The canvas uses CSS `transform: scale()` and `translate()` to apply zoom and pan without affecting your page's actual layout.
+
+<Tip>
+  Press `Ctrl+click` (or `Cmd+click`) on a viewport icon to switch to that viewport exclusively, hiding all others.
+</Tip>
+
+### Selecting blocks
+
+Click any element on the canvas to select it. The selection is reflected simultaneously in the block-layers panel and in the right properties panel. You can also:
+
+- **Shift-click** additional blocks to extend a selection range.
+- **Cmd/Ctrl-click** individual blocks to toggle them in or out of a multi-selection.
+- Click an empty area of the canvas to deselect everything.
+
+## The block-layers panel
+
+The left panel's **Layers** tab shows the full block hierarchy for the current page as a collapsible tree. Each entry displays the block's type icon, its name or a short description derived from its content, and nesting indentation.
+
+Use the layers panel to:
+
+- **Navigate deep hierarchies** without clicking through nested elements on the canvas.
+- **Reorder blocks** by dragging a layer entry to a new position.
+- **Select hidden blocks** — blocks with `display: none` are still visible in the layers tree.
+- **Identify component blocks** — blocks derived from a saved component show the component name.
+
+Selecting a layer scrolls the canvas to that block and opens its properties in the right panel.
+
+## The properties panel
+
+When a block is selected, the right panel shows all editable properties organized into sections.
+
+<AccordionGroup>
+  <Accordion title="Layout">
+    Controls `display`, `flexDirection`, `alignItems`, `justifyContent`, `gap`, `position`, `width`, `height`, and overflow. The panel reflects the current breakpoint's styles.
+  </Accordion>
+  <Accordion title="Spacing">
+    Padding and margin editors. Each side can be set individually or linked for uniform values.
+  </Accordion>
+  <Accordion title="Typography">
+    Font family, size, weight, line height, letter spacing, text align, and color. For text blocks, changes apply through the Tiptap rich-text editor when the block is in edit mode.
+  </Accordion>
+  <Accordion title="Background">
+    Solid color, gradient, or image background. Background images support position, size, and repeat controls.
+  </Accordion>
+  <Accordion title="Border & effects">
+    Border width, color, radius, box shadow, and opacity.
+  </Accordion>
+  <Accordion title="Block settings">
+    Block name, HTML attributes, custom CSS classes, visibility condition, and scripts (client-side JS and server-side Python data script).
+  </Accordion>
+</AccordionGroup>
+
+## Viewport switcher
+
+The canvas renders up to three viewports side by side: **Desktop** (1400 px wide), **Tablet** (800 px wide), and **Mobile** (420 px wide). Toggle them using the icon buttons above the canvas frame.
+
+```
+Desktop  Tablet  Mobile
+[🖥]     [📱]    [📱]
+```
+
+The active breakpoint determines which style layer is written to when you change a style in the properties panel. Styles set on desktop (`baseStyles`) cascade down to tablet and mobile unless overridden. See [Responsive design](/building-pages/responsive-design) for full details.
+
+## Live preview
+
+The canvas renders a live preview of the page using the same block tree and style maps that are serialized to the `BuilderPage` document. Changes are reflected instantly — there is no separate "preview mode" for the canvas itself. When you are ready to see the published version, use the **Preview** button in the toolbar, which opens the page in a new tab via the `BuilderPageRenderer`.
+
+<Note>
+  The canvas preview runs inside the editor and does not execute page-level client scripts. Use the browser preview to test JavaScript behavior.
+</Note>
